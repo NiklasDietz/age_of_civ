@@ -3820,7 +3820,6 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("Volc", aoc::render::GameRenderer::MapOverlay::Volcanism);
     addOverlayBtn("Quake", aoc::render::GameRenderer::MapOverlay::Hazard);
     addOverlayBtn("Soil", aoc::render::GameRenderer::MapOverlay::Soil);
-    addOverlayBtn("Realms", aoc::render::GameRenderer::MapOverlay::Realms);
     addOverlayBtn("Storm", aoc::render::GameRenderer::MapOverlay::Storms);
     addOverlayBtn("Glacial", aoc::render::GameRenderer::MapOverlay::Glacial);
     addOverlayBtn("Ocean", aoc::render::GameRenderer::MapOverlay::Ocean);

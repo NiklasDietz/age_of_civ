@@ -293,7 +293,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // tectonic block (sphereField is scoped there) and persisted to
     // the HexGrid after it.
     std::vector<float> rasterLandFracs;
-    std::vector<float> rasterCrustAges;
     struct Hotspot {
         float cx;
         float cy;
@@ -1389,14 +1388,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // HexGrid for the renderer/save path.
         grid.setSphereFieldElevationSnapshot(sphereField.surfaceElevationM);
         // Raster-derived per-plate metadata (consumed by the persist
-        // block after this scope): continental cell share and mean
-        // crust age per plate.
+        // block after this scope): continental cell share per plate.
         rasterLandFracs.assign(plates.size(), 0.0f);
-        rasterCrustAges.assign(plates.size(), 0.0f);
         {
             std::vector<int64_t> cellCount(plates.size(), 0);
             std::vector<int64_t> contCount(plates.size(), 0);
-            std::vector<double> ageSum(plates.size(), 0.0);
             for (std::size_t i = 0; i < aoc::map::gen::SphereField::CELL_COUNT; ++i) {
                 const int16_t pid = sphereField.plateId[i];
                 if (pid < 0 || static_cast<std::size_t>(pid) >= plates.size()) {
@@ -1407,14 +1403,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
                 if (sphereField.continentalFraction[i] > 0.5f) {
                     ++contCount[p];
                 }
-                ageSum[p] += static_cast<double>(sphereField.crustAgeMy[i]);
             }
             for (std::size_t p = 0; p < plates.size(); ++p) {
                 if (cellCount[p] > 0) {
                     rasterLandFracs[p] =
                         static_cast<float>(contCount[p]) / static_cast<float>(cellCount[p]);
-                    rasterCrustAges[p] =
-                        static_cast<float>(ageSum[p] / static_cast<double>(cellCount[p]));
                 }
             }
         }
@@ -2264,20 +2257,17 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         }
         grid.setHotspots(std::move(hsCopy));
         // Per-plate metadata for the downstream realism passes
-        // (IceAndRock / Biogeography / EarthSystem / ClimateBiome via
-        // the getter API). 2026-07-05: derived from the evolved RASTER
-        // instead of zero-fills -- these consumers had been silently
-        // dead since the sphere rewrite. landFraction = continental
-        // cell share of the plate's raster footprint; crustAge = mean
-        // crustAgeMy of its cells; mergesAbsorbed = docking history;
+        // (IceAndRock / EarthSystem / ClimateBiome via the getter API).
+        // 2026-07-05: derived from the evolved RASTER instead of
+        // zero-fills -- these consumers had been silently dead since the
+        // sphere rewrite. landFraction = continental cell share of the
+        // plate's raster footprint; mergesAbsorbed = docking history;
         // motions = Euler tangent velocity at the centroid (renderer
         // arrows).
         std::vector<std::pair<float, float>> motions;
         std::vector<std::pair<float, float>> centers;
         std::vector<float> landFracs = rasterLandFracs;
-        std::vector<float> crustAges = rasterCrustAges;
         landFracs.resize(plates.size(), 0.0f);
-        crustAges.resize(plates.size(), 0.0f);
         std::vector<int32_t> mergesAbsorbed;
         motions.reserve(plates.size());
         centers.reserve(plates.size());
@@ -2293,7 +2283,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setPlateMotions(std::move(motions));
         grid.setPlateCenters(std::move(centers));
         grid.setPlateLandFrac(std::move(landFracs));
-        grid.setPlateCrustAge(std::move(crustAges));
         grid.setPlateMergesAbsorbed(std::move(mergesAbsorbed));
 
         // 2026-05-03: POST-SIM GEOLOGICAL PASSES extracted to gen/PostSim.cpp.
@@ -2349,9 +2338,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // ============================================================
     if (config.mapType == MapType::Continents) {
         // 2026-05-03: EARTH-SYSTEM POST-PASSES (lakes through wetlands)
-        // extracted to gen/EarthSystem.cpp. Biogeographic realms / land
-        // bridges / refugia / metamorphic-core remain inline below because
-        // they need direct Plate-struct access from the assignTerrain stack.
+        // extracted to gen/EarthSystem.cpp.
         aoc::map::gen::EarthSystemOutputs esOut;
         aoc::map::gen::runEarthSystemPasses(grid, cylSim, sediment, esOut);
         std::vector<float>& soilFert     = esOut.soilFert;
@@ -2367,8 +2354,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
-        // and BEFORE runLandBridges / runAtmosphereOcean / runCoastalLandforms /
-        // the BiomeSubtypes input, which consume it.
+        // and BEFORE runAtmosphereOcean / runCoastalLandforms / the
+        // BiomeSubtypes input, which consume it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2440,13 +2427,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             }
         }
 
-        // 2026-05-03: biogeographic-realms extracted to gen/Biogeography.cpp.
-        aoc::map::gen::runBiogeographicRealms(grid);
-
-        // 2026-05-03: land bridges / refugia / metamorphic core complex
-        // extracted to gen/Biogeography.cpp.
-        aoc::map::gen::runLandBridges(grid, cylSim, lakeFlag);
-        aoc::map::gen::runRefugia(grid, cylSim, soilFert);
+        // 2026-05-03: metamorphic core complex extracted to gen/Biogeography.cpp.
         aoc::map::gen::runMetamorphicCoreComplex(grid, cylSim);
 
         // 2026-05-03: SESSION 3 extracted to gen/Session3.cpp.

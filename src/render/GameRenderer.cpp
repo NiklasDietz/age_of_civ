@@ -1160,33 +1160,6 @@ void GameRenderer::render(vulkan_app::renderer::Renderer2D& renderer2d,
                             fillA   = 0.50f;
                             useFill = true;
                         }
-                    } else if (this->overlayMode == MapOverlay::Realms) {
-                        const auto& iso      = grid.isolatedRealm();
-                        const auto& bri      = grid.landBridge();
-                        const auto& ref      = grid.refugium();
-                        const std::size_t si = static_cast<std::size_t>(index);
-                        if (!iso.empty() && si < iso.size() && iso[si] != 0) {
-                            // Magenta -- biogeographically isolated continent
-                            fillR   = 0.85f;
-                            fillG   = 0.20f;
-                            fillB   = 0.85f;
-                            fillA   = 0.55f;
-                            useFill = true;
-                        } else if (!bri.empty() && si < bri.size() && bri[si] != 0) {
-                            // Cyan -- potential land bridge
-                            fillR   = 0.20f;
-                            fillG   = 0.85f;
-                            fillB   = 0.95f;
-                            fillA   = 0.65f;
-                            useFill = true;
-                        } else if (!ref.empty() && si < ref.size() && ref[si] != 0) {
-                            // Yellow-green -- glacial refugium
-                            fillR   = 0.65f;
-                            fillG   = 0.95f;
-                            fillB   = 0.20f;
-                            fillA   = 0.55f;
-                            useFill = true;
-                        }
                     }
                     if (useFill) {
                         const aoc::hex::AxialCoord axialF = aoc::hex::offsetToAxial({col, row});

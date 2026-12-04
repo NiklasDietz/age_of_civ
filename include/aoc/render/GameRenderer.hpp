@@ -138,7 +138,6 @@ public:
         Volcanism,      ///< Volcano/hot-spring/dune/inselberg markers
         Hazard,         ///< Seismic + tsunami hazard intensity
         Soil,           ///< Soil fertility 0..1
-        Realms,         ///< Biogeographic isolation + land bridges + refugia
         Storms,         ///< Hurricane / tornado / storm track / jet stream
         Glacial,        ///< Moraines, U-valleys, drumlins, eskers, caves
         Ocean,          ///< Tidal range + salinity bins

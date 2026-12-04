@@ -710,9 +710,6 @@ public:
     /// Per-plate landFraction (0 = oceanic, 1 = continental).
     [[nodiscard]] const std::vector<float>& plateLandFrac() const { return this->m_plateLandFrac; }
     void setPlateLandFrac(std::vector<float> v) { this->m_plateLandFrac = std::move(v); }
-    /// Per-plate crust age in My.
-    [[nodiscard]] const std::vector<float>& plateCrustAge() const { return this->m_plateCrustAge; }
-    void setPlateCrustAge(std::vector<float> v) { this->m_plateCrustAge = std::move(v); }
     /// Per-plate count of merger events absorbed (Wilson-cycle history).
     [[nodiscard]] const std::vector<int32_t>& plateMergesAbsorbed() const {
         return this->m_plateMergesAbsorbed;
@@ -835,25 +832,6 @@ public:
     /// water upwelling (high fishery productivity), 2 if fjord.
     [[nodiscard]] const std::vector<uint8_t>& upwelling() const { return this->m_upwelling; }
     void setUpwelling(std::vector<uint8_t> v) { this->m_upwelling = std::move(v); }
-
-    /// Per-tile flag -- 1 if owning plate is biogeographically isolated
-    /// (never merged + old enough to develop endemic species).
-    /// Australia, Madagascar, Antarctica analogues.
-    [[nodiscard]] const std::vector<uint8_t>& isolatedRealm() const {
-        return this->m_isolatedRealm;
-    }
-    void setIsolatedRealm(std::vector<uint8_t> v) { this->m_isolatedRealm = std::move(v); }
-
-    /// Per-tile flag -- 1 if shallow water tile sits between two
-    /// continental landmasses (potential ice-age land bridge -- Beringia,
-    /// Sahul shelf, Doggerland).
-    [[nodiscard]] const std::vector<uint8_t>& landBridge() const { return this->m_landBridge; }
-    void setLandBridge(std::vector<uint8_t> v) { this->m_landBridge = std::move(v); }
-
-    /// Per-tile flag -- 1 if tile is a glacial refugium (mid-lat near
-    /// mountains, high biodiversity, ice-age species refuge).
-    [[nodiscard]] const std::vector<uint8_t>& refugium() const { return this->m_refugium; }
-    void setRefugium(std::vector<uint8_t> v) { this->m_refugium = std::move(v); }
 
     /// Per-tile climate-hazard bitfield.
     /// Bit 0 = hurricane belt, Bit 1 = tornado alley,
@@ -1124,7 +1102,6 @@ private:
     std::vector<std::pair<float, float>> m_plateMotion;
     std::vector<std::pair<float, float>> m_plateCenter;
     std::vector<float> m_plateLandFrac;
-    std::vector<float> m_plateCrustAge;
     std::vector<int32_t> m_plateMergesAbsorbed;
     /// SphereField surfaceElevationM snapshot (720 x 360, row-major).
     std::vector<float> m_sphereFieldElevationSnapshot;
@@ -1140,9 +1117,6 @@ private:
     std::vector<uint8_t> m_seismicHazard;
     std::vector<uint8_t> m_lakeFlag;
     std::vector<uint8_t> m_upwelling;
-    std::vector<uint8_t> m_isolatedRealm;
-    std::vector<uint8_t> m_landBridge;
-    std::vector<uint8_t> m_refugium;
     std::vector<uint8_t> m_climateHazard;
     std::vector<uint8_t> m_glacialFeature;
     std::vector<uint8_t> m_oceanZone;

@@ -263,19 +263,6 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::Realms: {
-                const auto& iso = grid.isolatedRealm();
-                const auto& bri = grid.landBridge();
-                const auto& ref = grid.refugium();
-                if (!iso.empty() && si < iso.size() && iso[si] != 0) {
-                    setRGB(0.85f, 0.20f, 0.85f);
-                } else if (!bri.empty() && si < bri.size() && bri[si] != 0) {
-                    setRGB(0.20f, 0.85f, 0.95f);
-                } else if (!ref.empty() && si < ref.size() && ref[si] != 0) {
-                    setRGB(0.65f, 0.95f, 0.20f);
-                }
-                break;
-            }
             case aoc::render::GameRenderer::MapOverlay::Cliff: {
                 const auto& c = grid.cliffCoastAll();
                 if (!c.empty() && si < c.size() && c[si] != 0) {
