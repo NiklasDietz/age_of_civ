@@ -97,8 +97,7 @@ void buildWorld(World& w) {
     std::vector<float> fertility(static_cast<std::size_t>(w.grid.tileCount()), 0.4f);
     fertility[17] = 0.95f;
     w.grid.setSoilFertility(std::move(fertility));
-    w.grid.setCropSuitability(
-        2, std::vector<uint8_t>(static_cast<std::size_t>(w.grid.tileCount()), 9));
+    w.grid.setRockType(std::vector<uint8_t>(static_cast<std::size_t>(w.grid.tileCount()), 9));
 
     w.gameState.initialize(3);
     w.gameState.setHumanPlayerId(aoc::PlayerId{2}); // v11: a takeover moved the seat

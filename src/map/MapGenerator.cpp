@@ -25,7 +25,6 @@
 #include "aoc/map/gen/Lithology.hpp"
 #include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
-#include "aoc/map/gen/StreamRiparian.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/map/gen/Plate.hpp"
@@ -2587,24 +2586,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);
 
-        // PRODUCER BEFORE CONSUMER. runStreamRiparian's metamorphic-facies rule
-        // reads grid.crustalThickness() and grid.geothermalGradient(), which used
-        // to be published in the batch of set* calls ~15 lines BELOW it. Both
-        // getters are size-checked, so the read silently fell back to G=50 /
-        // T=100 and the facies classification never saw a real value -- and on a
-        // second generate into the same HexGrid it saw the PREVIOUS map's values
-        // instead, which is what made the Continent Creator non-reproducible.
-        //
-        // These two are published here, immediately before their only consumer,
-        // rather than moved into the batch below. The batch is positional
-        // ordering used as a contract, which is exactly how this bug happened;
-        // the plan's Phase 1 replaces it with typed MapGenContext dataflow so the
-        // compiler checks it.
         grid.setCrustalThickness(std::move(crustTh));
         grid.setGeothermalGradient(std::move(geoGrad));
-
-        // 2026-05-03: SESSION 14 extracted to gen/Session14.cpp.
-        aoc::map::gen::runStreamRiparian(grid, cylSim, soilFert, orogeny);
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
@@ -2612,8 +2595,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setLithology(std::move(litho));
         grid.setBedrockLithology(std::move(bedrock));
         grid.setSoilOrder(std::move(sOrder));
-        // crustalThickness and geothermalGradient are published above, before
-        // runStreamRiparian, which is their only consumer inside this block.
         grid.setAlbedo(std::move(albedo));
         grid.setVegetationType(std::move(vegType));
         grid.setAtmosphericRiver(std::move(atmRiv));

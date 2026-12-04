@@ -43,10 +43,7 @@ aoc::map::MapGenerator::Config configFor(uint64_t seed) {
     return c;
 }
 
-/// A content fingerprint spanning the whole pipeline: the player-visible layers,
-/// plus the derived geology and climate layers that the read-before-write bug
-/// actually corrupted (rockType / crustalThickness / geothermalGradient feed the
-/// metamorphic-facies rule, and lakeFlag feeds five passes).
+/// Content fingerprint: the player-visible layers plus worldgen-only geology and climate layers.
 std::string fingerprint(const aoc::map::HexGrid& g) {
     std::string out;
     out.reserve(static_cast<std::size_t>(g.tileCount()) * 8u);
@@ -86,7 +83,7 @@ std::string fingerprint(const aoc::map::HexGrid& g) {
     addBytes(g.rockType());
     addBytes(g.crustalThickness());
     addBytes(g.geothermalGradient());
-    addBytes(g.metamorphicFacies());
+    addBytes(g.marginType());
     addBytes(g.lakeFlag());
     addBytes(g.koppen());
     addBytes(g.biomeSubtype());
