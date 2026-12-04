@@ -25,6 +25,7 @@
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/MapGenerator.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -143,4 +144,36 @@ TEST_CASE("regenerating at a different size into the same grid is safe and stabl
     aoc::map::HexGrid fresh;
     aoc::map::MapGenerator::generate(configFor(42), fresh);
     CHECK(fingerprint(grid) == fingerprint(fresh));
+}
+
+TEST_CASE("generated maps with mountains have mirrored rivers that stay off water") {
+    for (const uint64_t seed : {42ull, 7ull, 1234ull, 99ull}) {
+        aoc::map::HexGrid grid;
+        aoc::map::MapGenerator::generate(configFor(seed), grid);
+
+        int32_t mountains  = 0;
+        int32_t riverTiles = 0;
+        for (int32_t i = 0; i < grid.tileCount(); ++i) {
+            if (grid.terrain(i) == aoc::map::TerrainType::Mountain) {
+                ++mountains;
+            }
+            const uint8_t mask = grid.riverEdges(i);
+            if (mask == 0) {
+                continue;
+            }
+            ++riverTiles;
+            CHECK_FALSE(aoc::map::isWater(grid.terrain(i)));
+            const std::array<aoc::hex::AxialCoord, 6> nbrs = aoc::hex::neighbors(grid.toAxial(i));
+            for (int32_t dir = 0; dir < 6; ++dir) {
+                if (!grid.hasRiverOnEdge(i, dir)) {
+                    continue;
+                }
+                const aoc::hex::AxialCoord& n = nbrs[static_cast<std::size_t>(dir)];
+                REQUIRE(grid.isValid(n));
+                CHECK(grid.hasRiverOnEdge(grid.toIndex(n), (dir + 3) % 6));
+            }
+        }
+        REQUIRE(mountains > 0);
+        CHECK_MESSAGE(riverTiles >= 30, "seed " << seed << " river tiles " << riverTiles);
+    }
 }

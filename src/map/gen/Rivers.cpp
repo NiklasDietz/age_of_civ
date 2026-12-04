@@ -69,7 +69,7 @@ void MapGenerator::generateRivers(HexGrid& grid, aoc::Random& rng) {
         for (int32_t col = 0; col < width; ++col) {
             const int32_t idx = row * width + col;
             const TerrainType t = grid.terrain(idx);
-            if (isWater(t) || isImpassable(t)) { continue; }
+            if (isWater(t)) { continue; }
             // Civ-6 behaviour: rivers spring only from mountain tiles.
             // Earlier we also accepted Hills features but that produced
             // springs on plain-with-hills tiles, which read as "river

@@ -138,66 +138,11 @@ void MapGenerator::generate(const Config& config, HexGrid& outGrid) {
     logStage("smooth-coastlines");
     assignFeatures(config, outGrid, rng);
     logStage("assign-features");
-    generateRivers(outGrid, rng);
+    aoc::Random riverRng(config.seed ^ 0x52495645u); // "RIVE"
+    generateRivers(outGrid, riverRng);
     logStage("generate-rivers");
     placeNaturalWonders(outGrid, rng);
     logStage("natural-wonders");
-
-    // SEDIMENT / ALLUVIAL PLAINS. Real rivers deposit sediment along
-    // their course and at their mouths, creating flat plains in the
-    // middle of otherwise hilly terrain (Mississippi delta, Po Plain,
-    // Ganges Plain, Pampas). After rivers are generated, find any
-    // land tile within 2 hexes of a river and convert any Hills
-    // feature back to None -- fluvial sediment buries the relief and
-    // the land flattens. Mountain tiles unaffected (rivers cut
-    // through, but mountains themselves persist).
-    {
-        const int32_t total = outGrid.tileCount();
-        const int32_t width = outGrid.width();
-        std::vector<int8_t> nearRiver(static_cast<std::size_t>(total), 0);
-        for (int32_t i = 0; i < total; ++i) {
-            if (outGrid.riverEdges(i) != 0) {
-                nearRiver[static_cast<std::size_t>(i)] = 1;
-            }
-        }
-        // Two-hop dilation.
-        for (int32_t pass = 0; pass < 2; ++pass) {
-            std::vector<int8_t> next = nearRiver;
-            for (int32_t i = 0; i < total; ++i) {
-                if (nearRiver[static_cast<std::size_t>(i)]) {
-                    continue;
-                }
-                const hex::AxialCoord ax = hex::offsetToAxial({i % width, i / width});
-                for (const hex::AxialCoord& n : hex::neighbors(ax)) {
-                    if (!outGrid.isValid(n)) {
-                        continue;
-                    }
-                    if (nearRiver[static_cast<std::size_t>(outGrid.toIndex(n))]) {
-                        next[static_cast<std::size_t>(i)] = 1;
-                        break;
-                    }
-                }
-            }
-            nearRiver.swap(next);
-        }
-        for (int32_t i = 0; i < total; ++i) {
-            if (!nearRiver[static_cast<std::size_t>(i)]) {
-                continue;
-            }
-            const TerrainType t = outGrid.terrain(i);
-            if (t == TerrainType::Mountain) {
-                continue;
-            }
-            if (isWater(t)) {
-                continue;
-            }
-            // Sediment: smooth Hills to None, flatten elevation tier.
-            if (outGrid.feature(i) == FeatureType::Hills) {
-                outGrid.setFeature(i, FeatureType::None);
-            }
-            outGrid.setElevation(i, 0);
-        }
-    }
 
     // Resource placement policy is orthogonal to terrain style.  Realistic
     // uses geology/basic rules keyed off mapType.  Random overrides with a
