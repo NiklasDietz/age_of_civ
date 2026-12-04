@@ -78,10 +78,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("habitability", self.m_habitability);
     visitor("wetlandSubtype", self.m_wetlandSubtype);
     visitor("reefTier", self.m_reefTier);
-    visitor("warDamage", self.m_warDamage);
-    visitor("anthropogenic", self.m_anthropogenic);
-    visitor("settlementRuin", self.m_settlementRuin);
-    visitor("activeTradeRoute", self.m_activeTradeRoute);
     visitor("koppen", self.m_koppen);
     visitor("mountainStructure", self.m_mountainStructure);
     visitor("oreGrade", self.m_oreGrade);
