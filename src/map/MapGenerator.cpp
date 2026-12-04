@@ -2351,8 +2351,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
-        // and BEFORE runAtmosphereOcean and the BiomeSubtypes input, which
-        // consume it.
+        // and BEFORE the BiomeSubtypes input, which consumes it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2429,10 +2428,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: SESSION 3 extracted to gen/Session3.cpp.
         aoc::map::gen::AtmosphereOceanOutputs s3out;
-        aoc::map::gen::runAtmosphereOcean(grid, cylSim, sediment, lakeFlag, s3out);
-        std::vector<uint8_t>& climateHazard = s3out.climateHazard;
-        std::vector<uint8_t>& glacialFeat   = s3out.glacialFeat;
-        std::vector<uint8_t>& oceanZone     = s3out.oceanZone;
+        aoc::map::gen::runAtmosphereOcean(grid, cylSim, s3out);
         std::vector<float>& cloudCover      = s3out.cloudCover;
         std::vector<uint8_t>& flowDir       = s3out.flowDir;
 
@@ -2460,9 +2456,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setBiomeSubtype(std::move(bSub));
         grid.setWildlife(std::move(wildlife));
 
-        grid.setClimateHazard(std::move(climateHazard));
-        grid.setGlacialFeature(std::move(glacialFeat));
-        grid.setOceanZone(std::move(oceanZone));
         grid.setCloudCover(std::move(cloudCover));
         grid.setFlowDir(std::move(flowDir));
 

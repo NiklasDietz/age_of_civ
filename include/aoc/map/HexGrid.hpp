@@ -833,28 +833,6 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& upwelling() const { return this->m_upwelling; }
     void setUpwelling(std::vector<uint8_t> v) { this->m_upwelling = std::move(v); }
 
-    /// Per-tile climate-hazard bitfield.
-    /// Bit 0 = hurricane belt, Bit 1 = tornado alley,
-    /// Bit 2 = mid-lat storm track, Bit 3 = jet-stream zone.
-    [[nodiscard]] const std::vector<uint8_t>& climateHazard() const {
-        return this->m_climateHazard;
-    }
-    void setClimateHazard(std::vector<uint8_t> v) { this->m_climateHazard = std::move(v); }
-
-    /// Per-tile glacial-feature tag.
-    /// 0 = none, 1 = moraine, 2 = U-shaped valley, 3 = cave system,
-    /// 4 = drumlin field, 5 = esker.
-    [[nodiscard]] const std::vector<uint8_t>& glacialFeature() const {
-        return this->m_glacialFeature;
-    }
-    void setGlacialFeature(std::vector<uint8_t> v) { this->m_glacialFeature = std::move(v); }
-
-    /// Per-tile ocean property bitfield.
-    /// Bits 0-1 = tidal range (0 micro / 1 meso / 2 macro / 3 mega),
-    /// Bits 2-3 = salinity (0 brackish / 1 normal / 2 hypersaline / 3 fresh).
-    [[nodiscard]] const std::vector<uint8_t>& oceanZone() const { return this->m_oceanZone; }
-    void setOceanZone(std::vector<uint8_t> v) { this->m_oceanZone = std::move(v); }
-
     /// Per-tile cloud-cover proxy 0..1. Computed from moisture × temp;
     /// not used for any game effect, drives a visual overlay only.
     [[nodiscard]] const std::vector<float>& cloudCover() const { return this->m_cloudCover; }
@@ -916,9 +894,6 @@ private:
     std::vector<uint8_t> m_seismicHazard;
     std::vector<uint8_t> m_lakeFlag;
     std::vector<uint8_t> m_upwelling;
-    std::vector<uint8_t> m_climateHazard;
-    std::vector<uint8_t> m_glacialFeature;
-    std::vector<uint8_t> m_oceanZone;
     std::vector<float> m_cloudCover;
     std::vector<uint8_t> m_flowDir;
     std::vector<uint8_t> m_biomeSubtype;

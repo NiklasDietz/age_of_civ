@@ -45,9 +45,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("seismicHazard", self.m_seismicHazard);
     visitor("lakeFlag", self.m_lakeFlag);
     visitor("upwelling", self.m_upwelling);
-    visitor("climateHazard", self.m_climateHazard);
-    visitor("glacialFeature", self.m_glacialFeature);
-    visitor("oceanZone", self.m_oceanZone);
     visitor("cloudCover", self.m_cloudCover);
     visitor("flowDir", self.m_flowDir);
     visitor("biomeSubtype", self.m_biomeSubtype);

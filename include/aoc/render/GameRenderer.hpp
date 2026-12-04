@@ -138,9 +138,6 @@ public:
         Volcanism,      ///< Volcano/hot-spring/dune/inselberg markers
         Hazard,         ///< Seismic + tsunami hazard intensity
         Soil,           ///< Soil fertility 0..1
-        Storms,         ///< Hurricane / tornado / storm track / jet stream
-        Glacial,        ///< Moraines, U-valleys, drumlins, eskers, caves
-        Ocean,          ///< Tidal range + salinity bins
         Clouds,         ///< Cloud cover proxy
         Flow,           ///< Drainage flow direction (downhill)
         BiomeSub,       ///< Biome subtypes (Mediterranean / taiga / atoll / etc)
