@@ -588,11 +588,13 @@ void MapGenerator::placeGeologyResources(const Config& config, HexGrid& grid, ao
             {aoc::sim::goods::STONE, "stone", 0, 0},
             {aoc::sim::goods::WOOD, "wood", 0, 0},
             {aoc::sim::goods::COPPER_ORE, "copper ore", 0, 0},
+            // No geology rule fires for uranium (crust age is zero), so the backstop is its only source.
+            {aoc::sim::goods::URANIUM, "uranium", std::max(2, (width * height) / 1000), 0},
         };
         // Percent-of-land target for the four entries above, in the same order,
         // starting at the index where they begin. 0 means "use the target as
         // literally given" for the map-area entries.
-        constexpr double landShareTargets[] = {0.0, 0.0, 0.0, 0.0, 0.030, 0.025, 0.030, 0.020};
+        constexpr double landShareTargets[] = {0.0, 0.0, 0.0, 0.0, 0.030, 0.025, 0.030, 0.020, 0.0};
         constexpr std::size_t BACKSTOP_COUNT = sizeof(wanted) / sizeof(wanted[0]);
 
         // What geology actually delivered.

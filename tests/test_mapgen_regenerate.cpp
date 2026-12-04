@@ -24,6 +24,7 @@
 
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/MapGenerator.hpp"
+#include "aoc/simulation/resource/ResourceTypes.hpp"
 
 #include <array>
 #include <cstddef>
@@ -175,5 +176,20 @@ TEST_CASE("generated maps with mountains have mirrored rivers that stay off wate
         }
         REQUIRE(mountains > 0);
         CHECK_MESSAGE(riverTiles >= 30, "seed " << seed << " river tiles " << riverTiles);
+    }
+}
+
+TEST_CASE("every generated map has at least 2 uranium tiles") {
+    for (const uint64_t seed : {42ull, 7ull, 1234ull, 99ull}) {
+        aoc::map::HexGrid grid;
+        aoc::map::MapGenerator::generate(configFor(seed), grid);
+
+        int32_t uranium = 0;
+        for (int32_t i = 0; i < grid.tileCount(); ++i) {
+            if (grid.resource(i).value == aoc::sim::goods::URANIUM) {
+                ++uranium;
+            }
+        }
+        CHECK_MESSAGE(uranium >= 2, "seed " << seed << " uranium tiles " << uranium);
     }
 }
