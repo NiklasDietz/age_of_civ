@@ -26,7 +26,6 @@
 #include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
 #include "aoc/map/gen/StreamRiparian.hpp"
-#include "aoc/map/gen/NppCarryingCapacity.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/map/gen/Plate.hpp"
@@ -2606,9 +2605,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: SESSION 14 extracted to gen/Session14.cpp.
         aoc::map::gen::runStreamRiparian(grid, cylSim, soilFert, orogeny);
-
-        // 2026-05-03: SESSION 15 extracted to gen/Session15.cpp.
-        aoc::map::gen::runNppCarryingCapacity(grid, cylSim, soilFert);
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
