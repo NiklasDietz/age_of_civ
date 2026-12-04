@@ -284,7 +284,6 @@ set(AOC_LIB_SOURCES
     src/map/gen/PostSim.cpp
     src/map/gen/AtmosphereOcean.cpp
     src/map/gen/BiomeSubtypes.cpp
-    src/map/gen/CoastalLandforms.cpp
     src/map/gen/InsolationSlope.cpp
     src/map/gen/EcoAnalytics.cpp
     src/map/gen/Lakes.cpp

@@ -159,13 +159,6 @@ public:
         Events,         ///< Eruption sites / impact craters / supervolcano
         Religion,       ///< Dominant religion of the owning city (Civ VI religion lens, 2026-09-05)
         Cliff,          ///< Cliff coast (hard rock / fjord / headland / ice)
-        CoastalLF,      ///< Coastal landforms (stack/spit/bar/tombolo/lagoon/flat/foreland)
-        RiverRegime,    ///< Perennial / intermittent / ephemeral / glacier-fed / snow-fed
-        AridLF,         ///< Mesa / butte / plateau / yardang / hoodoo / pediment / canyon
-        TransformFault, ///< Pull-apart / restraining bend / plain transform
-        LakeFX,         ///< Lake-effect snow zones
-        Drumlin,        ///< Drumlin field paleo-ice-flow direction
-        SutureReact,    ///< Reactivated suture (Atlas-style fold belts)
         Resources,      ///< Color-tint per resource group for placement audit
         Insolation,     ///< Annual mean solar insolation per tile
         Aspect,         ///< Topographic aspect (slope direction)

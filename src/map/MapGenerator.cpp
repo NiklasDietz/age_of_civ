@@ -21,7 +21,6 @@
 #include "aoc/map/gen/Thresholds.hpp"
 #include "aoc/map/gen/AtmosphereOcean.hpp"
 #include "aoc/map/gen/BiomeSubtypes.hpp"
-#include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
@@ -2354,8 +2353,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
-        // and BEFORE runAtmosphereOcean / runCoastalLandforms / the
-        // BiomeSubtypes input, which consume it.
+        // and BEFORE runAtmosphereOcean and the BiomeSubtypes input, which
+        // consume it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2474,9 +2473,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
         aoc::map::gen::runCliffCoast(grid, cylSim);
-
-        // 2026-05-03: SESSION 12 extracted to gen/Session12.cpp.
-        aoc::map::gen::runCoastalLandforms(grid, cylSim, lakeFlag, orogeny);
 
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);

@@ -65,13 +65,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("hydroExtras", self.m_hydroExtras);
     visitor("eventMarker", self.m_eventMarker);
     visitor("cliffCoast", self.m_cliffCoast);
-    visitor("coastalLandform", self.m_coastalLandform);
-    visitor("riverRegime", self.m_riverRegime);
-    visitor("aridLandform", self.m_aridLandform);
-    visitor("transformFaultType", self.m_transformFaultType);
-    visitor("lakeEffectSnow", self.m_lakeEffectSnow);
-    visitor("drumlinDirection", self.m_drumlinDirection);
-    visitor("sutureReactivated", self.m_sutureReactivated);
     visitor("solarInsolation", self.m_solarInsolation);
     visitor("topographicAspect", self.m_topographicAspect);
     visitor("slopeAngle", self.m_slopeAngle);

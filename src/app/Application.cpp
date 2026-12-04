@@ -3840,13 +3840,6 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("HydroX", aoc::render::GameRenderer::MapOverlay::HydroExtras);
     addOverlayBtn("Events", aoc::render::GameRenderer::MapOverlay::Events);
     addOverlayBtn("Cliff", aoc::render::GameRenderer::MapOverlay::Cliff);
-    addOverlayBtn("CoastLF", aoc::render::GameRenderer::MapOverlay::CoastalLF);
-    addOverlayBtn("Riv", aoc::render::GameRenderer::MapOverlay::RiverRegime);
-    addOverlayBtn("AridLF", aoc::render::GameRenderer::MapOverlay::AridLF);
-    addOverlayBtn("TF", aoc::render::GameRenderer::MapOverlay::TransformFault);
-    addOverlayBtn("LakeFX", aoc::render::GameRenderer::MapOverlay::LakeFX);
-    addOverlayBtn("Drum", aoc::render::GameRenderer::MapOverlay::Drumlin);
-    addOverlayBtn("Sutur", aoc::render::GameRenderer::MapOverlay::SutureReact);
     addOverlayBtn("Res", aoc::render::GameRenderer::MapOverlay::Resources);
     addOverlayBtn("Inso", aoc::render::GameRenderer::MapOverlay::Insolation);
     addOverlayBtn("Asp", aoc::render::GameRenderer::MapOverlay::Aspect);
