@@ -27,7 +27,6 @@
 #include "aoc/map/gen/InsolationSlope.hpp"
 #include "aoc/map/gen/StreamRiparian.hpp"
 #include "aoc/map/gen/NppCarryingCapacity.hpp"
-#include "aoc/map/gen/DrainageLivestock.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/map/gen/Plate.hpp"
@@ -2375,11 +2374,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // LAKES. Every closed depression fills to its spill point; what is left
         // under water is a lake. See gen/Lakes.cpp -- until 2026-07-27 the only
         // writer of `lakeFlag` was an unreachable branch, so every world had
-        // zero lakes and the five passes below that read the flag did nothing.
+        // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
         // and BEFORE runLandBridges / runAtmosphereOcean / runCoastalLandforms /
-        // runDrainageLivestock / the BiomeSubtypes input, which consume it.
+        // the BiomeSubtypes input, which consume it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2610,9 +2609,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: SESSION 15 extracted to gen/Session15.cpp.
         aoc::map::gen::runNppCarryingCapacity(grid, cylSim, soilFert);
-
-        // 2026-05-03: SESSION 16 extracted to gen/Session16.cpp.
-        aoc::map::gen::runDrainageLivestock(grid, cylSim, soilFert, sediment, lakeFlag);
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
