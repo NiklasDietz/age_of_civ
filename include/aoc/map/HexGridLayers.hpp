@@ -64,7 +64,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("atmosphericExtras", self.m_atmosphericExtras);
     visitor("hydroExtras", self.m_hydroExtras);
     visitor("eventMarker", self.m_eventMarker);
-    visitor("cliffCoast", self.m_cliffCoast);
     visitor("solarInsolation", self.m_solarInsolation);
     visitor("aridityIndex", self.m_aridityIndex);
     visitor("greenhouseCrop", self.m_greenhouseCrop);

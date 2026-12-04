@@ -255,28 +255,6 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::Cliff: {
-                const auto& c = grid.cliffCoastAll();
-                if (!c.empty() && si < c.size() && c[si] != 0) {
-                    switch (c[si]) {
-                    case 1:
-                        setRGB(0.85f, 0.20f, 0.20f);
-                        break;
-                    case 2:
-                        setRGB(0.20f, 0.30f, 0.85f);
-                        break;
-                    case 3:
-                        setRGB(0.85f, 0.55f, 0.20f);
-                        break;
-                    case 4:
-                        setRGB(0.95f, 0.95f, 1.0f);
-                        break;
-                    default:
-                        break;
-                    }
-                }
-                break;
-            }
             default:
                 break; // Other overlays use main-map only
             }

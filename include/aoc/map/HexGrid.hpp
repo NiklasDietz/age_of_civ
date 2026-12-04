@@ -938,31 +938,6 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& eventMarker() const { return this->m_eventMarker; }
     void setEventMarker(std::vector<uint8_t> v) { this->m_eventMarker = std::move(v); }
 
-    /// Per-tile cliff-coast classification.
-    /// 0 = none / beach / passable, 1 = hard rock cliff (sheer drop --
-    /// units cannot embark/disembark, ships cannot land here),
-    /// 2 = fjord wall (glaciated cliff coast -- sheltered deep harbor
-    /// but vertical sides), 3 = wave-cut headland (lower cliff, harder
-    /// landing but possible at low tide), 4 = barrier ice cliff (polar
-    /// ice-shelf wall).
-    [[nodiscard]] uint8_t cliffCoast(int32_t index) const {
-        if (this->m_cliffCoast.empty()) {
-            return 0;
-        }
-        if (index < 0 || index >= this->tileCount()) {
-            return 0;
-        }
-        return this->m_cliffCoast[static_cast<std::size_t>(index)];
-    }
-    [[nodiscard]] const std::vector<uint8_t>& cliffCoastAll() const { return this->m_cliffCoast; }
-    void setCliffCoast(std::vector<uint8_t> v) { this->m_cliffCoast = std::move(v); }
-    /// Helper: is the boundary between THIS tile and a water neighbour
-    /// passable (can a unit cross water-land at this edge)?
-    [[nodiscard]] bool coastIsPassable(int32_t index) const {
-        const uint8_t c = this->cliffCoast(index);
-        return (c == 0 || c == 3); // headland passable with penalty
-    }
-
     /// Per-tile annual-mean solar insolation 0-255 (= 0 to ~400 W/m²).
     /// Function of latitude × axial tilt × altitude (less atmosphere
     /// at altitude → higher TOA flux at surface).
@@ -1017,7 +992,6 @@ private:
     std::vector<uint8_t> m_atmosphericExtras;
     std::vector<uint8_t> m_hydroExtras;
     std::vector<uint8_t> m_eventMarker;
-    std::vector<uint8_t> m_cliffCoast;
     std::vector<uint8_t> m_solarInsolation;
     std::vector<uint8_t> m_aridityIndex;
     /// WP-C4 Greenhouse planted-crop map. Sparse -- only tiles with a

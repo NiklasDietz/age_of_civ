@@ -458,37 +458,6 @@ void GameRenderer::render(vulkan_app::renderer::Renderer2D& renderer2d,
                             fillA         = 0.20f + 0.50f * v;
                             useFill       = true;
                         }
-                    } else if (this->overlayMode == MapOverlay::Cliff) {
-                        const auto& cf       = grid.cliffCoastAll();
-                        const std::size_t si = static_cast<std::size_t>(index);
-                        if (!cf.empty() && si < cf.size() && cf[si] != 0) {
-                            switch (cf[si]) {
-                            case 1:
-                                fillR = 0.85f;
-                                fillG = 0.20f;
-                                fillB = 0.20f;
-                                break; // hard cliff
-                            case 2:
-                                fillR = 0.20f;
-                                fillG = 0.30f;
-                                fillB = 0.85f;
-                                break; // fjord wall
-                            case 3:
-                                fillR = 0.85f;
-                                fillG = 0.55f;
-                                fillB = 0.20f;
-                                break; // headland
-                            case 4:
-                                fillR = 0.95f;
-                                fillG = 0.95f;
-                                fillB = 1.00f;
-                                break; // ice cliff
-                            default:
-                                break;
-                            }
-                            fillA   = 0.75f;
-                            useFill = true;
-                        }
                     } else if (this->overlayMode == MapOverlay::Hazards) {
                         const auto& nh       = grid.naturalHazard();
                         const std::size_t si = static_cast<std::size_t>(index);

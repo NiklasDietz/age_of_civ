@@ -3839,7 +3839,6 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("Atm", aoc::render::GameRenderer::MapOverlay::AtmExtras);
     addOverlayBtn("HydroX", aoc::render::GameRenderer::MapOverlay::HydroExtras);
     addOverlayBtn("Events", aoc::render::GameRenderer::MapOverlay::Events);
-    addOverlayBtn("Cliff", aoc::render::GameRenderer::MapOverlay::Cliff);
     addOverlayBtn("Res", aoc::render::GameRenderer::MapOverlay::Resources);
     addOverlayBtn("Inso", aoc::render::GameRenderer::MapOverlay::Insolation);
 

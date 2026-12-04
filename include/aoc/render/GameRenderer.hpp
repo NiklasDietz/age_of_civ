@@ -158,7 +158,6 @@ public:
         HydroExtras,    ///< Aquifers / springs / lake types
         Events,         ///< Eruption sites / impact craters / supervolcano
         Religion,       ///< Dominant religion of the owning city (Civ VI religion lens, 2026-09-05)
-        Cliff,          ///< Cliff coast (hard rock / fjord / headland / ice)
         Resources,      ///< Color-tint per resource group for placement audit
         Insolation,     ///< Annual mean solar insolation per tile
     };

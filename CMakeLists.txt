@@ -274,7 +274,6 @@ set(AOC_LIB_SOURCES
     src/map/MapGenerator.cpp
     src/map/gen/Biogeography.cpp
     src/map/gen/ClimateBiome.cpp
-    src/map/gen/CliffCoast.cpp
     src/map/gen/CoastalErosion.cpp
     src/map/gen/EarthSystem.cpp
     src/map/gen/HexNeighbors.cpp

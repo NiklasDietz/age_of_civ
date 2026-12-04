@@ -5,7 +5,6 @@
 
 #include "aoc/map/MapGenerator.hpp"
 #include "aoc/map/HexCoord.hpp"
-#include "aoc/map/gen/CliffCoast.hpp"
 #include "aoc/map/gen/Biogeography.hpp"
 #include "aoc/map/gen/ClimateBiome.hpp"
 #include "aoc/map/gen/CoastalErosion.hpp"
@@ -2470,9 +2469,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: coral reef placement extracted to gen/Mappability.cpp.
         aoc::map::gen::runCoralReef(grid, bSub);
-
-        // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
-        aoc::map::gen::runCliffCoast(grid, cylSim);
 
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, config.axialTilt);
