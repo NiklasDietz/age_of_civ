@@ -227,90 +227,11 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::Hazard: {
-                const auto& h = grid.seismicHazard();
-                if (!h.empty() && si < h.size()) {
-                    const uint8_t lvl = h[si] & 0x07;
-                    const bool tsu    = (h[si] & 0x08) != 0;
-                    if (lvl > 0 || tsu) {
-                        setRGB(0.50f + 0.15f * lvl, (lvl >= 3) ? 0.10f : 0.40f,
-                               tsu ? 0.85f : 0.10f);
-                    }
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Soil: {
-                const auto& s = grid.soilFertility();
-                if (!s.empty() && si < s.size()) {
-                    const float v = s[si];
-                    setRGB(0.45f + 0.15f * (1.0f - v), 0.30f + 0.55f * v, 0.20f * (1.0f - v));
-                }
-                break;
-            }
             case aoc::render::GameRenderer::MapOverlay::Insolation: {
                 const auto& iv = grid.solarInsolation();
                 if (!iv.empty() && si < iv.size()) {
                     const float v = static_cast<float>(iv[si]) / 255.0f;
                     setRGB(v, 0.85f * v, 0.10f * (1.0f - v));
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::PelagicProd: {
-                const auto& p = grid.pelagicProductivity();
-                if (!p.empty() && si < p.size() && p[si] > 0) {
-                    const float v = static_cast<float>(p[si]) / 255.0f;
-                    setRGB(0.20f * (1.0f - v), 0.30f + 0.65f * v, 0.10f * (1.0f - v));
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Habit: {
-                const auto& h = grid.habitability();
-                if (!h.empty() && si < h.size()) {
-                    const float v = static_cast<float>(h[si]) / 255.0f;
-                    setRGB(0.20f * (1.0f - v), 0.30f + 0.65f * v, 0.20f);
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Trade: {
-                const auto& tp = grid.tradeRoutePotential();
-                if (!tp.empty() && si < tp.size()) {
-                    const float v = static_cast<float>(tp[si]) / 255.0f;
-                    setRGB(0.10f + 0.85f * v, 0.65f * v, 0.20f);
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Realms: {
-                const auto& iso = grid.isolatedRealm();
-                const auto& bri = grid.landBridge();
-                const auto& ref = grid.refugium();
-                if (!iso.empty() && si < iso.size() && iso[si] != 0) {
-                    setRGB(0.85f, 0.20f, 0.85f);
-                } else if (!bri.empty() && si < bri.size() && bri[si] != 0) {
-                    setRGB(0.20f, 0.85f, 0.95f);
-                } else if (!ref.empty() && si < ref.size() && ref[si] != 0) {
-                    setRGB(0.65f, 0.95f, 0.20f);
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Cliff: {
-                const auto& c = grid.cliffCoastAll();
-                if (!c.empty() && si < c.size() && c[si] != 0) {
-                    switch (c[si]) {
-                    case 1:
-                        setRGB(0.85f, 0.20f, 0.20f);
-                        break;
-                    case 2:
-                        setRGB(0.20f, 0.30f, 0.85f);
-                        break;
-                    case 3:
-                        setRGB(0.85f, 0.55f, 0.20f);
-                        break;
-                    case 4:
-                        setRGB(0.95f, 0.95f, 1.0f);
-                        break;
-                    default:
-                        break;
-                    }
                 }
                 break;
             }

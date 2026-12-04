@@ -81,7 +81,7 @@ Craton seeding → initial plate ownership → physics epochs (above) → hex pr
 `boundaryTypeTile`) → `PostSim` (sediment, active/passive margins) → `Thresholds`
 ([src/map/gen/Thresholds.cpp:19](../../../src/map/gen/Thresholds.cpp#L19), land/water cut at
 solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` and the
-biogeography layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
+biome-subtype layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
 and coastal erosion → resources (`Resources.cpp`: geology-clustered placement, a strategic
 backstop, and the Fair-mode quadrant balance) → chokepoints.
 

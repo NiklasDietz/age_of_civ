@@ -3346,9 +3346,9 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
         aoc::ui::Widget* w = this->m_uiManager.getWidget(this->m_creatorPanelId);
         if (w != nullptr) {
             // HorizontalWrap auto-flows children into multiple rows
-            // when total width exceeds container. With ~70 buttons in
+            // when total width exceeds container. With ~45 buttons in
             // creator we need wrap; single row at button width 64
-            // would need ~4500 px wide screen.
+            // would need ~3000 px wide screen.
             w->layoutDirection = aoc::ui::LayoutDirection::HorizontalWrap;
             w->padding         = {6.0f, 8.0f, 6.0f, 8.0f};
             w->childSpacing    = 6.0f;
@@ -3818,53 +3818,12 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("Rock", aoc::render::GameRenderer::MapOverlay::RockType);
     addOverlayBtn("Margins", aoc::render::GameRenderer::MapOverlay::Margins);
     addOverlayBtn("Volc", aoc::render::GameRenderer::MapOverlay::Volcanism);
-    addOverlayBtn("Quake", aoc::render::GameRenderer::MapOverlay::Hazard);
-    addOverlayBtn("Soil", aoc::render::GameRenderer::MapOverlay::Soil);
-    addOverlayBtn("Realms", aoc::render::GameRenderer::MapOverlay::Realms);
-    addOverlayBtn("Storm", aoc::render::GameRenderer::MapOverlay::Storms);
-    addOverlayBtn("Glacial", aoc::render::GameRenderer::MapOverlay::Glacial);
-    addOverlayBtn("Ocean", aoc::render::GameRenderer::MapOverlay::Ocean);
     addOverlayBtn("Cloud", aoc::render::GameRenderer::MapOverlay::Clouds);
     addOverlayBtn("Flow", aoc::render::GameRenderer::MapOverlay::Flow);
-    addOverlayBtn("Hazard", aoc::render::GameRenderer::MapOverlay::Hazards);
     addOverlayBtn("BioSub", aoc::render::GameRenderer::MapOverlay::BiomeSub);
-    addOverlayBtn("Depth", aoc::render::GameRenderer::MapOverlay::MarineDepth);
     addOverlayBtn("Wild", aoc::render::GameRenderer::MapOverlay::Wildlife);
-    addOverlayBtn("Disease", aoc::render::GameRenderer::MapOverlay::Disease);
-    addOverlayBtn("Wind", aoc::render::GameRenderer::MapOverlay::EnergyWind);
-    addOverlayBtn("Solar", aoc::render::GameRenderer::MapOverlay::EnergySolar);
-    addOverlayBtn("Hydro", aoc::render::GameRenderer::MapOverlay::EnergyHydro);
-    addOverlayBtn("Geo", aoc::render::GameRenderer::MapOverlay::EnergyGeothermal);
-    addOverlayBtn("Tide", aoc::render::GameRenderer::MapOverlay::EnergyTidal);
-    addOverlayBtn("Wave", aoc::render::GameRenderer::MapOverlay::EnergyWave);
-    addOverlayBtn("Atm", aoc::render::GameRenderer::MapOverlay::AtmExtras);
-    addOverlayBtn("HydroX", aoc::render::GameRenderer::MapOverlay::HydroExtras);
-    addOverlayBtn("Events", aoc::render::GameRenderer::MapOverlay::Events);
-    addOverlayBtn("Pass", aoc::render::GameRenderer::MapOverlay::Pass);
-    addOverlayBtn("Def", aoc::render::GameRenderer::MapOverlay::Defense);
-    addOverlayBtn("Animal", aoc::render::GameRenderer::MapOverlay::Domestic);
-    addOverlayBtn("Trade", aoc::render::GameRenderer::MapOverlay::Trade);
-    addOverlayBtn("Habit", aoc::render::GameRenderer::MapOverlay::Habit);
-    addOverlayBtn("Wet", aoc::render::GameRenderer::MapOverlay::Wetland);
-    addOverlayBtn("Reef", aoc::render::GameRenderer::MapOverlay::Reef);
-    addOverlayBtn("Cliff", aoc::render::GameRenderer::MapOverlay::Cliff);
-    addOverlayBtn("CoastLF", aoc::render::GameRenderer::MapOverlay::CoastalLF);
-    addOverlayBtn("Riv", aoc::render::GameRenderer::MapOverlay::RiverRegime);
-    addOverlayBtn("AridLF", aoc::render::GameRenderer::MapOverlay::AridLF);
-    addOverlayBtn("TF", aoc::render::GameRenderer::MapOverlay::TransformFault);
-    addOverlayBtn("LakeFX", aoc::render::GameRenderer::MapOverlay::LakeFX);
-    addOverlayBtn("Drum", aoc::render::GameRenderer::MapOverlay::Drumlin);
-    addOverlayBtn("Sutur", aoc::render::GameRenderer::MapOverlay::SutureReact);
     addOverlayBtn("Res", aoc::render::GameRenderer::MapOverlay::Resources);
     addOverlayBtn("Inso", aoc::render::GameRenderer::MapOverlay::Insolation);
-    addOverlayBtn("Asp", aoc::render::GameRenderer::MapOverlay::Aspect);
-    addOverlayBtn("Slope", aoc::render::GameRenderer::MapOverlay::Slope);
-    addOverlayBtn("Eco", aoc::render::GameRenderer::MapOverlay::Ecotone);
-    addOverlayBtn("PelP", aoc::render::GameRenderer::MapOverlay::PelagicProd);
-    addOverlayBtn("ShSed", aoc::render::GameRenderer::MapOverlay::ShelfSed);
-    addOverlayBtn("Rebnd", aoc::render::GameRenderer::MapOverlay::Rebound);
-    addOverlayBtn("SedD", aoc::render::GameRenderer::MapOverlay::SedDir);
-    addOverlayBtn("Cchg", aoc::render::GameRenderer::MapOverlay::CoastChg);
 
     // Generate -- rebuilds the world with current parameters. Apply
     // when the user is done tweaking values; deferred so each

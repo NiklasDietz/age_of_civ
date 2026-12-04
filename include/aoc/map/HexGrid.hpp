@@ -710,9 +710,6 @@ public:
     /// Per-plate landFraction (0 = oceanic, 1 = continental).
     [[nodiscard]] const std::vector<float>& plateLandFrac() const { return this->m_plateLandFrac; }
     void setPlateLandFrac(std::vector<float> v) { this->m_plateLandFrac = std::move(v); }
-    /// Per-plate crust age in My.
-    [[nodiscard]] const std::vector<float>& plateCrustAge() const { return this->m_plateCrustAge; }
-    void setPlateCrustAge(std::vector<float> v) { this->m_plateCrustAge = std::move(v); }
     /// Per-plate count of merger events absorbed (Wilson-cycle history).
     [[nodiscard]] const std::vector<int32_t>& plateMergesAbsorbed() const {
         return this->m_plateMergesAbsorbed;
@@ -804,25 +801,11 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& marginType() const { return this->m_marginType; }
     void setMarginType(std::vector<uint8_t> v) { this->m_marginType = std::move(v); }
 
-    /// Per-tile soil fertility 0..1. 0 = barren (laterite/podzol/desert),
-    /// 0.5 = average, 1.0 = excellent (chernozem/volcanic/alluvial/loess).
-    /// Drives agricultural yield.
-    [[nodiscard]] const std::vector<float>& soilFertility() const { return this->m_soilFertility; }
-    void setSoilFertility(std::vector<float> v) { this->m_soilFertility = std::move(v); }
-
     /// Per-tile volcanism tag.
     /// 0 = none, 1 = subduction arc volcano, 2 = hotspot volcano,
     /// 3 = LIP / flood basalt province, 4 = continental rift volcanic.
     [[nodiscard]] const std::vector<uint8_t>& volcanism() const { return this->m_volcanism; }
     void setVolcanism(std::vector<uint8_t> v) { this->m_volcanism = std::move(v); }
-
-    /// Per-tile seismic hazard. 0 = stable interior, 1 = moderate
-    /// (passive margin, intraplate), 2 = high (transform fault),
-    /// 3 = severe (convergent / subduction zone).
-    [[nodiscard]] const std::vector<uint8_t>& seismicHazard() const {
-        return this->m_seismicHazard;
-    }
-    void setSeismicHazard(std::vector<uint8_t> v) { this->m_seismicHazard = std::move(v); }
 
     /// Per-tile lake flag -- 1 if this water tile is a lake (positive
     /// generation: tectonic rift, endorheic, glacial, volcanic), 0 if
@@ -830,52 +813,6 @@ public:
     /// game code treats them as fishable water.
     [[nodiscard]] const std::vector<uint8_t>& lakeFlag() const { return this->m_lakeFlag; }
     void setLakeFlag(std::vector<uint8_t> v) { this->m_lakeFlag = std::move(v); }
-
-    /// Per-tile upwelling flag -- 1 if coastal water with active deep-
-    /// water upwelling (high fishery productivity), 2 if fjord.
-    [[nodiscard]] const std::vector<uint8_t>& upwelling() const { return this->m_upwelling; }
-    void setUpwelling(std::vector<uint8_t> v) { this->m_upwelling = std::move(v); }
-
-    /// Per-tile flag -- 1 if owning plate is biogeographically isolated
-    /// (never merged + old enough to develop endemic species).
-    /// Australia, Madagascar, Antarctica analogues.
-    [[nodiscard]] const std::vector<uint8_t>& isolatedRealm() const {
-        return this->m_isolatedRealm;
-    }
-    void setIsolatedRealm(std::vector<uint8_t> v) { this->m_isolatedRealm = std::move(v); }
-
-    /// Per-tile flag -- 1 if shallow water tile sits between two
-    /// continental landmasses (potential ice-age land bridge -- Beringia,
-    /// Sahul shelf, Doggerland).
-    [[nodiscard]] const std::vector<uint8_t>& landBridge() const { return this->m_landBridge; }
-    void setLandBridge(std::vector<uint8_t> v) { this->m_landBridge = std::move(v); }
-
-    /// Per-tile flag -- 1 if tile is a glacial refugium (mid-lat near
-    /// mountains, high biodiversity, ice-age species refuge).
-    [[nodiscard]] const std::vector<uint8_t>& refugium() const { return this->m_refugium; }
-    void setRefugium(std::vector<uint8_t> v) { this->m_refugium = std::move(v); }
-
-    /// Per-tile climate-hazard bitfield.
-    /// Bit 0 = hurricane belt, Bit 1 = tornado alley,
-    /// Bit 2 = mid-lat storm track, Bit 3 = jet-stream zone.
-    [[nodiscard]] const std::vector<uint8_t>& climateHazard() const {
-        return this->m_climateHazard;
-    }
-    void setClimateHazard(std::vector<uint8_t> v) { this->m_climateHazard = std::move(v); }
-
-    /// Per-tile glacial-feature tag.
-    /// 0 = none, 1 = moraine, 2 = U-shaped valley, 3 = cave system,
-    /// 4 = drumlin field, 5 = esker.
-    [[nodiscard]] const std::vector<uint8_t>& glacialFeature() const {
-        return this->m_glacialFeature;
-    }
-    void setGlacialFeature(std::vector<uint8_t> v) { this->m_glacialFeature = std::move(v); }
-
-    /// Per-tile ocean property bitfield.
-    /// Bits 0-1 = tidal range (0 micro / 1 meso / 2 macro / 3 mega),
-    /// Bits 2-3 = salinity (0 brackish / 1 normal / 2 hypersaline / 3 fresh).
-    [[nodiscard]] const std::vector<uint8_t>& oceanZone() const { return this->m_oceanZone; }
-    void setOceanZone(std::vector<uint8_t> v) { this->m_oceanZone = std::move(v); }
 
     /// Per-tile cloud-cover proxy 0..1. Computed from moisture × temp;
     /// not used for any game effect, drives a visual overlay only.
@@ -888,14 +825,6 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& flowDir() const { return this->m_flowDir; }
     void setFlowDir(std::vector<uint8_t> v) { this->m_flowDir = std::move(v); }
 
-    /// Per-tile natural-hazard bitfield (16-bit).
-    /// b0 wildfire, b1 flood, b2 drought, b3 avalanche, b4 landslide,
-    /// b5 ash fall, b6 lahar, b7 sinkhole, b8 storm surge, b9 dust storm.
-    [[nodiscard]] const std::vector<uint16_t>& naturalHazard() const {
-        return this->m_naturalHazard;
-    }
-    void setNaturalHazard(std::vector<uint16_t> v) { this->m_naturalHazard = std::move(v); }
-
     /// Per-tile biome subtype tag.
     /// 0 none, 1 Mediterranean (Cs), 2 cloud forest, 3 temperate
     /// rainforest, 4 mangrove, 5 taiga, 6 alpine tundra, 7 polar
@@ -904,185 +833,12 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& biomeSubtype() const { return this->m_biomeSubtype; }
     void setBiomeSubtype(std::vector<uint8_t> v) { this->m_biomeSubtype = std::move(v); }
 
-    /// Per-tile marine depth zone.
-    /// 0 land, 1 continental shelf (<200 m), 2 slope (200-2000 m),
-    /// 3 rise (2000-4000 m), 4 abyssal plain (4000-6000 m),
-    /// 5 trench (>6000 m), 6 submarine canyon.
-    [[nodiscard]] const std::vector<uint8_t>& marineDepth() const { return this->m_marineDepth; }
-    void setMarineDepth(std::vector<uint8_t> v) { this->m_marineDepth = std::move(v); }
-
     /// Per-tile wildlife class.
     /// 0 none, 1 big game (savanna/forest), 2 fur game (boreal/cold),
     /// 3 marine mammals (cold ocean), 4 salmon (cold river+coast),
     /// 5 migratory bird stopover.
     [[nodiscard]] const std::vector<uint8_t>& wildlife() const { return this->m_wildlife; }
     void setWildlife(std::vector<uint8_t> v) { this->m_wildlife = std::move(v); }
-
-    /// Per-tile disease bitfield.
-    /// b0 malaria, b1 yellow fever, b2 sleeping sickness, b3 typhus,
-    /// b4 plague reservoir, b5 cholera-prone delta.
-    [[nodiscard]] const std::vector<uint8_t>& disease() const { return this->m_disease; }
-    void setDisease(std::vector<uint8_t> v) { this->m_disease = std::move(v); }
-
-    /// Per-tile renewable-energy potential 0-255.
-    [[nodiscard]] const std::vector<uint8_t>& windEnergy() const { return this->m_windEnergy; }
-    void setWindEnergy(std::vector<uint8_t> v) { this->m_windEnergy = std::move(v); }
-    [[nodiscard]] const std::vector<uint8_t>& solarEnergy() const { return this->m_solarEnergy; }
-    void setSolarEnergy(std::vector<uint8_t> v) { this->m_solarEnergy = std::move(v); }
-    [[nodiscard]] const std::vector<uint8_t>& hydroEnergy() const { return this->m_hydroEnergy; }
-    void setHydroEnergy(std::vector<uint8_t> v) { this->m_hydroEnergy = std::move(v); }
-    [[nodiscard]] const std::vector<uint8_t>& geothermalEnergy() const {
-        return this->m_geothermalEnergy;
-    }
-    void setGeothermalEnergy(std::vector<uint8_t> v) { this->m_geothermalEnergy = std::move(v); }
-    [[nodiscard]] const std::vector<uint8_t>& tidalEnergy() const { return this->m_tidalEnergy; }
-    void setTidalEnergy(std::vector<uint8_t> v) { this->m_tidalEnergy = std::move(v); }
-    [[nodiscard]] const std::vector<uint8_t>& waveEnergy() const { return this->m_waveEnergy; }
-    void setWaveEnergy(std::vector<uint8_t> v) { this->m_waveEnergy = std::move(v); }
-
-    /// Per-tile atmospheric-extras bitfield.
-    /// b0 föhn, b1 katabatic, b2 high pressure cell, b3 polar vortex,
-    /// b4 ITCZ migrant, b5 monsoon belt explicit.
-    [[nodiscard]] const std::vector<uint8_t>& atmosphericExtras() const {
-        return this->m_atmosphericExtras;
-    }
-    void setAtmosphericExtras(std::vector<uint8_t> v) { this->m_atmosphericExtras = std::move(v); }
-
-    /// Per-tile hydrological-extras bitfield.
-    /// b0 aquifer, b1 spring, b2 crater lake, b3 tarn, b4 thermokarst,
-    /// b5 oxbow, b6 salt lake, b7 fresh lake.
-    [[nodiscard]] const std::vector<uint8_t>& hydroExtras() const { return this->m_hydroExtras; }
-    void setHydroExtras(std::vector<uint8_t> v) { this->m_hydroExtras = std::move(v); }
-
-    /// Per-tile event marker.
-    /// 0 none, 1 historical eruption, 2 impact crater, 3 supervolcano
-    /// caldera, 4 ancient battlefield (game-state), 5 prehistoric site.
-    [[nodiscard]] const std::vector<uint8_t>& eventMarker() const { return this->m_eventMarker; }
-    void setEventMarker(std::vector<uint8_t> v) { this->m_eventMarker = std::move(v); }
-
-    /// Per-tile mountain-pass flag -- 1 if saddle between two mountain
-    /// massifs (movement chokepoint, low elevation surrounded by high).
-    [[nodiscard]] const std::vector<uint8_t>& mountainPass() const { return this->m_mountainPass; }
-    void setMountainPass(std::vector<uint8_t> v) { this->m_mountainPass = std::move(v); }
-
-    /// Per-tile defensibility score 0-255 (elevation advantage + flank
-    /// protection from rivers/water/mountains).
-    [[nodiscard]] const std::vector<uint8_t>& defensibility() const {
-        return this->m_defensibility;
-    }
-    void setDefensibility(std::vector<uint8_t> v) { this->m_defensibility = std::move(v); }
-
-    /// Per-tile domesticable-species bitfield.
-    /// b0 cattle/buffalo, b1 horses, b2 sheep, b3 goats, b4 llamas,
-    /// b5 camels, b6 reindeer, b7 pigs.
-    [[nodiscard]] const std::vector<uint8_t>& domesticable() const { return this->m_domesticable; }
-    void setDomesticable(std::vector<uint8_t> v) { this->m_domesticable = std::move(v); }
-
-    /// Per-tile trade-route potential 0-255.
-    /// High where mountain passes / rivers / coast / flat terrain
-    /// connect distant settlements with low effective transport cost.
-    [[nodiscard]] const std::vector<uint8_t>& tradeRoutePotential() const {
-        return this->m_tradeRoutePotential;
-    }
-    void setTradeRoutePotential(std::vector<uint8_t> v) {
-        this->m_tradeRoutePotential = std::move(v);
-    }
-
-    /// Per-tile habitability score 0-255 (composite: fertility + soft
-    /// climate + freshwater + low hazard + biome quality). Game uses
-    /// for AI city-placement scoring.
-    [[nodiscard]] const std::vector<uint8_t>& habitability() const { return this->m_habitability; }
-    void setHabitability(std::vector<uint8_t> v) { this->m_habitability = std::move(v); }
-
-    /// Per-tile wetland subtype.
-    /// 0 none/Marsh-generic, 1 peat bog, 2 swamp, 3 fen, 4 floodplain.
-    [[nodiscard]] const std::vector<uint8_t>& wetlandSubtype() const {
-        return this->m_wetlandSubtype;
-    }
-    void setWetlandSubtype(std::vector<uint8_t> v) { this->m_wetlandSubtype = std::move(v); }
-
-    /// Per-tile coral reef tier.
-    /// 0 none, 1 fringing reef, 2 barrier reef, 3 atoll, 4 patch reef.
-    [[nodiscard]] const std::vector<uint8_t>& reefTier() const { return this->m_reefTier; }
-    void setReefTier(std::vector<uint8_t> v) { this->m_reefTier = std::move(v); }
-
-    /// Per-tile cliff-coast classification.
-    /// 0 = none / beach / passable, 1 = hard rock cliff (sheer drop --
-    /// units cannot embark/disembark, ships cannot land here),
-    /// 2 = fjord wall (glaciated cliff coast -- sheltered deep harbor
-    /// but vertical sides), 3 = wave-cut headland (lower cliff, harder
-    /// landing but possible at low tide), 4 = barrier ice cliff (polar
-    /// ice-shelf wall).
-    [[nodiscard]] uint8_t cliffCoast(int32_t index) const {
-        if (this->m_cliffCoast.empty()) {
-            return 0;
-        }
-        if (index < 0 || index >= this->tileCount()) {
-            return 0;
-        }
-        return this->m_cliffCoast[static_cast<std::size_t>(index)];
-    }
-    [[nodiscard]] const std::vector<uint8_t>& cliffCoastAll() const { return this->m_cliffCoast; }
-    void setCliffCoast(std::vector<uint8_t> v) { this->m_cliffCoast = std::move(v); }
-    /// Helper: is the boundary between THIS tile and a water neighbour
-    /// passable (can a unit cross water-land at this edge)?
-    [[nodiscard]] bool coastIsPassable(int32_t index) const {
-        const uint8_t c = this->cliffCoast(index);
-        return (c == 0 || c == 3); // headland passable with penalty
-    }
-
-    /// Per-tile coastal landform.
-    /// 0 none, 1 sea stack, 2 spit, 3 sandbar/barrier, 4 tombolo,
-    /// 5 lagoon, 6 tidal flat, 7 cuspate foreland, 8 hooked spit.
-    [[nodiscard]] const std::vector<uint8_t>& coastalLandform() const {
-        return this->m_coastalLandform;
-    }
-    void setCoastalLandform(std::vector<uint8_t> v) { this->m_coastalLandform = std::move(v); }
-
-    /// Per-tile river regime.
-    /// 0 no river, 1 perennial, 2 intermittent (seasonal), 3 ephemeral
-    /// (flash-flood wadi), 4 glacier-fed, 5 snow-fed.
-    [[nodiscard]] const std::vector<uint8_t>& riverRegime() const { return this->m_riverRegime; }
-    void setRiverRegime(std::vector<uint8_t> v) { this->m_riverRegime = std::move(v); }
-
-    /// Per-tile arid-erosion landform.
-    /// 0 none, 1 mesa, 2 butte, 3 plateau, 4 yardang, 5 hoodoo,
-    /// 6 pediment, 7 slot canyon.
-    [[nodiscard]] const std::vector<uint8_t>& aridLandform() const { return this->m_aridLandform; }
-    void setAridLandform(std::vector<uint8_t> v) { this->m_aridLandform = std::move(v); }
-
-    /// Per-tile transform-fault subtype.
-    /// 0 not transform, 1 pull-apart basin (transtensional),
-    /// 2 restraining bend (transpressional), 3 plain transform.
-    [[nodiscard]] const std::vector<uint8_t>& transformFaultType() const {
-        return this->m_transformFaultType;
-    }
-    void setTransformFaultType(std::vector<uint8_t> v) {
-        this->m_transformFaultType = std::move(v);
-    }
-
-    /// Per-tile lake-effect-snow flag (downwind of large lake in cold
-    /// air mass -- Great Lakes effect).
-    [[nodiscard]] const std::vector<uint8_t>& lakeEffectSnow() const {
-        return this->m_lakeEffectSnow;
-    }
-    void setLakeEffectSnow(std::vector<uint8_t> v) { this->m_lakeEffectSnow = std::move(v); }
-
-    /// Per-tile drumlin alignment direction (0-5 hex direction of
-    /// paleo ice flow). 0xFF = no drumlins.
-    [[nodiscard]] const std::vector<uint8_t>& drumlinDirection() const {
-        return this->m_drumlinDirection;
-    }
-    void setDrumlinDirection(std::vector<uint8_t> v) { this->m_drumlinDirection = std::move(v); }
-
-    /// Per-tile reactivated-suture flag -- 1 if tile lies on an
-    /// ophiolite suture that has been re-deformed by later collision
-    /// (Atlas, Pyrenees, Variscan). Drives potential mineral riches +
-    /// seismic anomalies.
-    [[nodiscard]] const std::vector<uint8_t>& sutureReactivated() const {
-        return this->m_sutureReactivated;
-    }
-    void setSutureReactivated(std::vector<uint8_t> v) { this->m_sutureReactivated = std::move(v); }
 
     /// Per-tile annual-mean solar insolation 0-255 (= 0 to ~400 W/m²).
     /// Function of latitude × axial tilt × altitude (less atmosphere
@@ -1091,72 +847,6 @@ public:
         return this->m_solarInsolation;
     }
     void setSolarInsolation(std::vector<uint8_t> v) { this->m_solarInsolation = std::move(v); }
-
-    /// Per-tile topographic aspect (0-5 hex direction the slope faces;
-    /// 0xFF = flat). Used for solar exposure (S-facing in N hemisphere
-    /// = sunny / warmer; opposite in S hemisphere).
-    [[nodiscard]] const std::vector<uint8_t>& topographicAspect() const {
-        return this->m_topographicAspect;
-    }
-    void setTopographicAspect(std::vector<uint8_t> v) { this->m_topographicAspect = std::move(v); }
-
-    /// Per-tile slope angle 0-255 (= 0..90°). Computed from max
-    /// elevation difference with hex neighbours.
-    [[nodiscard]] const std::vector<uint8_t>& slopeAngle() const { return this->m_slopeAngle; }
-    void setSlopeAngle(std::vector<uint8_t> v) { this->m_slopeAngle = std::move(v); }
-
-    /// Per-tile ecotone flag -- 1 if tile sits on a biome transition
-    /// boundary (different terrain / feature on adjacent tiles). High
-    /// ecological diversity, edge-effect species.
-    [[nodiscard]] const std::vector<uint8_t>& ecotone() const { return this->m_ecotone; }
-    void setEcotone(std::vector<uint8_t> v) { this->m_ecotone = std::move(v); }
-
-    /// Per-tile pelagic primary productivity 0-255 (chlorophyll proxy).
-    /// High in mid-lat upwelling zones, river-mouth nutrient plumes,
-    /// continental shelf carbonate platforms. Low in tropical open
-    /// ocean (oligotrophic gyres).
-    [[nodiscard]] const std::vector<uint8_t>& pelagicProductivity() const {
-        return this->m_pelagicProductivity;
-    }
-    void setPelagicProductivity(std::vector<uint8_t> v) {
-        this->m_pelagicProductivity = std::move(v);
-    }
-
-    /// Per-tile continental shelf sediment thickness 0-255 (= 0 to
-    /// ~10 km, scaled). Hosts hydrocarbon basins. High at passive-
-    /// margin, river-fed shelves; low at active margins.
-    [[nodiscard]] const std::vector<uint8_t>& shelfSedimentThickness() const {
-        return this->m_shelfSedimentThickness;
-    }
-    void setShelfSedimentThickness(std::vector<uint8_t> v) {
-        this->m_shelfSedimentThickness = std::move(v);
-    }
-
-    /// Per-tile glacial isostatic rebound rate 0-255 (proxy mm/yr).
-    /// High in formerly-ice-loaded high-latitude continental areas
-    /// (Scandinavia, Hudson Bay).
-    [[nodiscard]] const std::vector<uint8_t>& glacialRebound() const {
-        return this->m_glacialRebound;
-    }
-    void setGlacialRebound(std::vector<uint8_t> v) { this->m_glacialRebound = std::move(v); }
-
-    /// Per-tile sediment transport direction (0-5 hex direction;
-    /// 0xFF = no net transport). Land tiles use flow direction; coastal
-    /// water uses longshore drift.
-    [[nodiscard]] const std::vector<uint8_t>& sedimentTransportDir() const {
-        return this->m_sedimentTransportDir;
-    }
-    void setSedimentTransportDir(std::vector<uint8_t> v) {
-        this->m_sedimentTransportDir = std::move(v);
-    }
-
-    /// Per-tile coastal change classification.
-    /// 0 = inland or stable, 1 = accreting (gaining land), 2 = eroding
-    /// (losing land), 3 = neutral coast.
-    [[nodiscard]] const std::vector<uint8_t>& coastalChange() const {
-        return this->m_coastalChange;
-    }
-    void setCoastalChange(std::vector<uint8_t> v) { this->m_coastalChange = std::move(v); }
 
     /// Per-tile aridity index 0-255 (PET / precipitation ratio).
     /// 0 hyper-humid, 255 hyper-arid.
@@ -1170,7 +860,6 @@ private:
     std::vector<std::pair<float, float>> m_plateMotion;
     std::vector<std::pair<float, float>> m_plateCenter;
     std::vector<float> m_plateLandFrac;
-    std::vector<float> m_plateCrustAge;
     std::vector<int32_t> m_plateMergesAbsorbed;
     /// SphereField surfaceElevationM snapshot (720 x 360, row-major).
     std::vector<float> m_sphereFieldElevationSnapshot;
@@ -1181,57 +870,13 @@ private:
     std::vector<float> m_sedimentDepth;
     std::vector<uint8_t> m_rockType;
     std::vector<uint8_t> m_marginType;
-    std::vector<float> m_soilFertility;
     std::vector<uint8_t> m_volcanism;
-    std::vector<uint8_t> m_seismicHazard;
     std::vector<uint8_t> m_lakeFlag;
-    std::vector<uint8_t> m_upwelling;
-    std::vector<uint8_t> m_isolatedRealm;
-    std::vector<uint8_t> m_landBridge;
-    std::vector<uint8_t> m_refugium;
-    std::vector<uint8_t> m_climateHazard;
-    std::vector<uint8_t> m_glacialFeature;
-    std::vector<uint8_t> m_oceanZone;
     std::vector<float> m_cloudCover;
     std::vector<uint8_t> m_flowDir;
-    std::vector<uint16_t> m_naturalHazard;
     std::vector<uint8_t> m_biomeSubtype;
-    std::vector<uint8_t> m_marineDepth;
     std::vector<uint8_t> m_wildlife;
-    std::vector<uint8_t> m_disease;
-    std::vector<uint8_t> m_windEnergy;
-    std::vector<uint8_t> m_solarEnergy;
-    std::vector<uint8_t> m_hydroEnergy;
-    std::vector<uint8_t> m_geothermalEnergy;
-    std::vector<uint8_t> m_tidalEnergy;
-    std::vector<uint8_t> m_waveEnergy;
-    std::vector<uint8_t> m_atmosphericExtras;
-    std::vector<uint8_t> m_hydroExtras;
-    std::vector<uint8_t> m_eventMarker;
-    std::vector<uint8_t> m_mountainPass;
-    std::vector<uint8_t> m_defensibility;
-    std::vector<uint8_t> m_domesticable;
-    std::vector<uint8_t> m_tradeRoutePotential;
-    std::vector<uint8_t> m_habitability;
-    std::vector<uint8_t> m_wetlandSubtype;
-    std::vector<uint8_t> m_reefTier;
-    std::vector<uint8_t> m_cliffCoast;
-    std::vector<uint8_t> m_coastalLandform;
-    std::vector<uint8_t> m_riverRegime;
-    std::vector<uint8_t> m_aridLandform;
-    std::vector<uint8_t> m_transformFaultType;
-    std::vector<uint8_t> m_lakeEffectSnow;
-    std::vector<uint8_t> m_drumlinDirection;
-    std::vector<uint8_t> m_sutureReactivated;
     std::vector<uint8_t> m_solarInsolation;
-    std::vector<uint8_t> m_topographicAspect;
-    std::vector<uint8_t> m_slopeAngle;
-    std::vector<uint8_t> m_ecotone;
-    std::vector<uint8_t> m_pelagicProductivity;
-    std::vector<uint8_t> m_shelfSedimentThickness;
-    std::vector<uint8_t> m_glacialRebound;
-    std::vector<uint8_t> m_sedimentTransportDir;
-    std::vector<uint8_t> m_coastalChange;
     std::vector<uint8_t> m_aridityIndex;
     /// WP-C4 Greenhouse planted-crop map. Sparse -- only tiles with a
     /// Greenhouse improvement actively populate. Tile index → good id.

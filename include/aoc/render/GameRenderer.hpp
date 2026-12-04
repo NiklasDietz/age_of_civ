@@ -136,54 +136,13 @@ public:
         RockType,       ///< Per-tile rock-type tag -- Sed / Igneous / Metamorphic / Ophiolite
         Margins,        ///< Active (red) vs passive (blue) continental margins
         Volcanism,      ///< Volcano/hot-spring/dune/inselberg markers
-        Hazard,         ///< Seismic + tsunami hazard intensity
-        Soil,           ///< Soil fertility 0..1
-        Realms,         ///< Biogeographic isolation + land bridges + refugia
-        Storms,         ///< Hurricane / tornado / storm track / jet stream
-        Glacial,        ///< Moraines, U-valleys, drumlins, eskers, caves
-        Ocean,          ///< Tidal range + salinity bins
         Clouds,         ///< Cloud cover proxy
         Flow,           ///< Drainage flow direction (downhill)
-        Hazards,        ///< Natural hazards (wildfire/flood/drought/etc)
         BiomeSub,       ///< Biome subtypes (Mediterranean / taiga / atoll / etc)
-        MarineDepth,    ///< Shelf / slope / rise / abyssal / trench
         Wildlife,       ///< Big game / fur / marine / salmon / birds
-        Disease,        ///< Malaria / yellow fever / sleeping sickness / etc
-        EnergyWind,
-        EnergySolar,
-        EnergyHydro,
-        EnergyGeothermal,
-        EnergyTidal,
-        EnergyWave,
-        AtmExtras,      ///< Föhn / katabatic / pressure cells / vortex
-        HydroExtras,    ///< Aquifers / springs / lake types
-        Events,         ///< Eruption sites / impact craters / supervolcano
-        Pass,           ///< Mountain pass (saddle between mountain massifs)
-        Defense,        ///< Defensibility 0-255
-        Domestic,       ///< Domesticable species bitfield
-        Trade,          ///< Trade route potential
-        Habit,          ///< Habitability composite score
-        Wetland,        ///< Wetland subtypes (peat/swamp/fen/floodplain)
-        Reef,           ///< Coral reef tier (fringing/barrier/atoll/patch)
         Religion,       ///< Dominant religion of the owning city (Civ VI religion lens, 2026-09-05)
-        Cliff,          ///< Cliff coast (hard rock / fjord / headland / ice)
-        CoastalLF,      ///< Coastal landforms (stack/spit/bar/tombolo/lagoon/flat/foreland)
-        RiverRegime,    ///< Perennial / intermittent / ephemeral / glacier-fed / snow-fed
-        AridLF,         ///< Mesa / butte / plateau / yardang / hoodoo / pediment / canyon
-        TransformFault, ///< Pull-apart / restraining bend / plain transform
-        LakeFX,         ///< Lake-effect snow zones
-        Drumlin,        ///< Drumlin field paleo-ice-flow direction
-        SutureReact,    ///< Reactivated suture (Atlas-style fold belts)
         Resources,      ///< Color-tint per resource group for placement audit
         Insolation,     ///< Annual mean solar insolation per tile
-        Aspect,         ///< Topographic aspect (slope direction)
-        Slope,          ///< Slope angle 0-255
-        Ecotone,        ///< Biome boundary tiles
-        PelagicProd,    ///< Pelagic primary productivity
-        ShelfSed,       ///< Continental shelf sediment thickness
-        Rebound,        ///< Glacial isostatic rebound rate
-        SedDir,         ///< Sediment transport direction
-        CoastChg,       ///< Coastal accretion / erosion
     };
     MapOverlay overlayMode = MapOverlay::None;
 

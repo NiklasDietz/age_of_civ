@@ -1,6 +1,6 @@
 /**
  * @file Session3.cpp
- * @brief SESSION 3 implementation.
+ * @brief SESSION 3 implementation -- cloud cover and drainage flow direction.
  */
 
 #include "aoc/map/gen/AtmosphereOcean.hpp"
@@ -15,17 +15,9 @@
 #include <cstdint>
 #include <vector>
 
-#ifdef _OPENMP
-#  define AOC_S3_PARALLEL_FOR_ROWS _Pragma("omp parallel for schedule(static)")
-#else
-#  define AOC_S3_PARALLEL_FOR_ROWS
-#endif
-
 namespace aoc::map::gen {
 
 void runAtmosphereOcean(const HexGrid& grid, bool cylindrical,
-                 const std::vector<float>& sediment,
-                 const std::vector<uint8_t>& lakeFlag,
                  AtmosphereOceanOutputs& out) {
     const int32_t width  = grid.width();
     const int32_t height = grid.height();
@@ -36,15 +28,10 @@ void runAtmosphereOcean(const HexGrid& grid, bool cylindrical,
         return hexNeighbor(width, height, cylSim, col, row, dir, outIdx);
     };
 
-    out.climateHazard.assign(static_cast<std::size_t>(totalT), 0);
-    out.glacialFeat  .assign(static_cast<std::size_t>(totalT), 0);
-    out.oceanZone    .assign(static_cast<std::size_t>(totalT), 0);
     out.cloudCover   .assign(static_cast<std::size_t>(totalT), 0.0f);
     out.flowDir      .assign(static_cast<std::size_t>(totalT), 0xFFu);
 
-    std::vector<uint8_t>& climateHazard = out.climateHazard;
-    std::vector<uint8_t>& glacialFeat   = out.glacialFeat;
-    std::vector<uint8_t>& oceanZone     = out.oceanZone;
+    std::vector<uint8_t>  climateHazard(static_cast<std::size_t>(totalT), 0);
     std::vector<float>&   cloudCover    = out.cloudCover;
     std::vector<uint8_t>& flowDir       = out.flowDir;
 
@@ -101,109 +88,6 @@ void runAtmosphereOcean(const HexGrid& grid, bool cylindrical,
                 flag |= 0x08;
             }
             climateHazard[static_cast<std::size_t>(i)] = flag;
-        }
-    }
-
-    // ---- GLACIAL FEATURES ----
-    for (int32_t row = 0; row < height; ++row) {
-        const float lat = grid.latitudeFraction(row);
-        for (int32_t col = 0; col < width; ++col) {
-            const int32_t i = row * width + col;
-            const TerrainType t = grid.terrain(i);
-            const FeatureType f = grid.feature(i);
-            if (t == TerrainType::Ocean
-                || t == TerrainType::ShallowWater) {
-                continue;
-            }
-            const auto& rt = grid.rockType();
-            if (!rt.empty()
-                && rt[static_cast<std::size_t>(i)] == 5
-                && (i % 17) == 0) {
-                glacialFeat[static_cast<std::size_t>(i)] = 3;
-                continue;
-            }
-            if (lat > 0.50f
-                && grid.riverEdges(i) != 0) {
-                bool nearMtn = false;
-                for (int32_t d = 0; d < 6; ++d) {
-                    int32_t nIdx;
-                    if (!nb(col, row, d, nIdx)) { continue; }
-                    if (grid.terrain(nIdx)
-                            == TerrainType::Mountain) {
-                        nearMtn = true; break;
-                    }
-                }
-                if (nearMtn) {
-                    glacialFeat[static_cast<std::size_t>(i)] = 2;
-                    continue;
-                }
-            }
-            if (lat >= 0.55f && lat <= 0.70f
-                && i < static_cast<int32_t>(sediment.size())
-                && sediment[static_cast<std::size_t>(i)] > 0.04f
-                && (t == TerrainType::Plains
-                    || t == TerrainType::Grassland)) {
-                glacialFeat[static_cast<std::size_t>(i)] = 1;
-                continue;
-            }
-            if (lat >= 0.55f && lat <= 0.70f
-                && f == FeatureType::Hills) {
-                glacialFeat[static_cast<std::size_t>(i)] = 4;
-                continue;
-            }
-            if (lat >= 0.55f && lat <= 0.70f
-                && grid.riverEdges(i) != 0) {
-                glacialFeat[static_cast<std::size_t>(i)] = 5;
-            }
-        }
-    }
-
-    // ---- OCEAN ZONES ----
-    AOC_S3_PARALLEL_FOR_ROWS
-    for (int32_t row = 0; row < height; ++row) {
-        const float lat = grid.latitudeFraction(row);
-        for (int32_t col = 0; col < width; ++col) {
-            const int32_t i = row * width + col;
-            const TerrainType t = grid.terrain(i);
-            if (t != TerrainType::Ocean
-                && t != TerrainType::ShallowWater) {
-                continue;
-            }
-            int32_t landNb = 0;
-            for (int32_t dr = -3; dr <= 3; ++dr) {
-                const int32_t rr = row + dr;
-                if (rr < 0 || rr >= height) { continue; }
-                for (int32_t dc = -3; dc <= 3; ++dc) {
-                    int32_t cc = col + dc;
-                    if (cylSim) {
-                        if (cc < 0)        { cc += width; }
-                        if (cc >= width)   { cc -= width; }
-                    } else if (cc < 0 || cc >= width) { continue; }
-                    const TerrainType nt =
-                        grid.terrain(rr * width + cc);
-                    if (nt != TerrainType::Ocean
-                        && nt != TerrainType::ShallowWater) {
-                        ++landNb;
-                    }
-                }
-            }
-            uint8_t tidal = 0;
-            if (landNb > 30)      { tidal = 3; }
-            else if (landNb > 18) { tidal = 2; }
-            else if (landNb > 6)  { tidal = 1; }
-            uint8_t salin = 1;
-            if (lakeFlag[static_cast<std::size_t>(i)] != 0) {
-                salin = 0;
-                if (lat < 0.40f) { salin = 2; }
-                else             { salin = 3; }
-            } else if (landNb > 24) {
-                salin = 2;
-            } else if (lat > 0.80f) {
-                salin = 3;
-            }
-            oceanZone[static_cast<std::size_t>(i)] =
-                static_cast<uint8_t>(
-                    (tidal & 0x03) | ((salin & 0x03) << 2));
         }
     }
 

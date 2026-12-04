@@ -5,7 +5,6 @@
 
 #include "aoc/map/MapGenerator.hpp"
 #include "aoc/map/HexCoord.hpp"
-#include "aoc/map/gen/CliffCoast.hpp"
 #include "aoc/map/gen/Biogeography.hpp"
 #include "aoc/map/gen/ClimateBiome.hpp"
 #include "aoc/map/gen/CoastalErosion.hpp"
@@ -21,7 +20,6 @@
 #include "aoc/map/gen/Thresholds.hpp"
 #include "aoc/map/gen/AtmosphereOcean.hpp"
 #include "aoc/map/gen/BiomeSubtypes.hpp"
-#include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
@@ -293,7 +291,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // tectonic block (sphereField is scoped there) and persisted to
     // the HexGrid after it.
     std::vector<float> rasterLandFracs;
-    std::vector<float> rasterCrustAges;
     struct Hotspot {
         float cx;
         float cy;
@@ -1389,14 +1386,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // HexGrid for the renderer/save path.
         grid.setSphereFieldElevationSnapshot(sphereField.surfaceElevationM);
         // Raster-derived per-plate metadata (consumed by the persist
-        // block after this scope): continental cell share and mean
-        // crust age per plate.
+        // block after this scope): continental cell share per plate.
         rasterLandFracs.assign(plates.size(), 0.0f);
-        rasterCrustAges.assign(plates.size(), 0.0f);
         {
             std::vector<int64_t> cellCount(plates.size(), 0);
             std::vector<int64_t> contCount(plates.size(), 0);
-            std::vector<double> ageSum(plates.size(), 0.0);
             for (std::size_t i = 0; i < aoc::map::gen::SphereField::CELL_COUNT; ++i) {
                 const int16_t pid = sphereField.plateId[i];
                 if (pid < 0 || static_cast<std::size_t>(pid) >= plates.size()) {
@@ -1407,14 +1401,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
                 if (sphereField.continentalFraction[i] > 0.5f) {
                     ++contCount[p];
                 }
-                ageSum[p] += static_cast<double>(sphereField.crustAgeMy[i]);
             }
             for (std::size_t p = 0; p < plates.size(); ++p) {
                 if (cellCount[p] > 0) {
                     rasterLandFracs[p] =
                         static_cast<float>(contCount[p]) / static_cast<float>(cellCount[p]);
-                    rasterCrustAges[p] =
-                        static_cast<float>(ageSum[p] / static_cast<double>(cellCount[p]));
                 }
             }
         }
@@ -2264,20 +2255,17 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         }
         grid.setHotspots(std::move(hsCopy));
         // Per-plate metadata for the downstream realism passes
-        // (IceAndRock / Biogeography / EarthSystem / ClimateBiome via
-        // the getter API). 2026-07-05: derived from the evolved RASTER
-        // instead of zero-fills -- these consumers had been silently
-        // dead since the sphere rewrite. landFraction = continental
-        // cell share of the plate's raster footprint; crustAge = mean
-        // crustAgeMy of its cells; mergesAbsorbed = docking history;
+        // (IceAndRock / EarthSystem / ClimateBiome via the getter API).
+        // 2026-07-05: derived from the evolved RASTER instead of
+        // zero-fills -- these consumers had been silently dead since the
+        // sphere rewrite. landFraction = continental cell share of the
+        // plate's raster footprint; mergesAbsorbed = docking history;
         // motions = Euler tangent velocity at the centroid (renderer
         // arrows).
         std::vector<std::pair<float, float>> motions;
         std::vector<std::pair<float, float>> centers;
         std::vector<float> landFracs = rasterLandFracs;
-        std::vector<float> crustAges = rasterCrustAges;
         landFracs.resize(plates.size(), 0.0f);
-        crustAges.resize(plates.size(), 0.0f);
         std::vector<int32_t> mergesAbsorbed;
         motions.reserve(plates.size());
         centers.reserve(plates.size());
@@ -2293,7 +2281,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setPlateMotions(std::move(motions));
         grid.setPlateCenters(std::move(centers));
         grid.setPlateLandFrac(std::move(landFracs));
-        grid.setPlateCrustAge(std::move(crustAges));
         grid.setPlateMergesAbsorbed(std::move(mergesAbsorbed));
 
         // 2026-05-03: POST-SIM GEOLOGICAL PASSES extracted to gen/PostSim.cpp.
@@ -2342,24 +2329,18 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
     // ============================================================
     // EARTH-SYSTEM POST-PASSES (lakes / volcanism / hazard /
-    // permafrost / upwelling / deltas / salt flats / soil fertility /
-    // mountain glaciers). All driven by the real tectonic + climate
-    // data computed earlier; populate per-tile vectors that the game
-    // mechanics + overlays can read.
+    // upwelling / deltas / salt flats / mountain glaciers). All
+    // driven by the real tectonic + climate data computed earlier;
+    // populate per-tile vectors that the game mechanics + overlays
+    // can read.
     // ============================================================
     if (config.mapType == MapType::Continents) {
-        const int32_t totalT = width * height;
-
         // 2026-05-03: EARTH-SYSTEM POST-PASSES (lakes through wetlands)
-        // extracted to gen/EarthSystem.cpp. Biogeographic realms / land
-        // bridges / refugia / metamorphic-core remain inline below because
-        // they need direct Plate-struct access from the assignTerrain stack.
+        // extracted to gen/EarthSystem.cpp.
         aoc::map::gen::EarthSystemOutputs esOut;
         aoc::map::gen::runEarthSystemPasses(grid, cylSim, sediment, esOut);
-        std::vector<float>& soilFert     = esOut.soilFert;
         std::vector<uint8_t>& volcanism  = esOut.volcanism;
         std::vector<uint8_t>& hazard     = esOut.hazard;
-        std::vector<uint8_t>& permafrost = esOut.permafrost;
         std::vector<uint8_t>& lakeFlag   = esOut.lakeFlag;
         std::vector<uint8_t>& upwelling  = esOut.upwelling;
 
@@ -2369,8 +2350,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
-        // and BEFORE runLandBridges / runAtmosphereOcean / runCoastalLandforms /
-        // the BiomeSubtypes input, which consume it.
+        // and BEFORE the BiomeSubtypes input, which consumes it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2442,197 +2422,44 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             }
         }
 
-        // Trailing in-stack helper retained for biogeographic / land-bridge
-        // / refugia / metamorphic blocks that still need it.
-        auto nbHelper = [&](int32_t col, int32_t row, int32_t dir, int32_t& outIdx) {
-            const bool oddRow                 = (row & 1) != 0;
-            static const int32_t DCOL_EVEN[6] = {+1, 0, -1, -1, 0, +1};
-            static const int32_t DCOL_ODD[6]  = {+1, +1, 0, -1, -1, 0};
-            static const int32_t DROW[6]      = {0, -1, -1, 0, +1, +1};
-            const int32_t dc                  = oddRow ? DCOL_ODD[dir] : DCOL_EVEN[dir];
-            const int32_t dr                  = DROW[dir];
-            int32_t nc                        = col + dc;
-            int32_t nr                        = row + dr;
-            if (cylSim) {
-                if (nc < 0) {
-                    nc += width;
-                }
-                if (nc >= width) {
-                    nc -= width;
-                }
-            } else {
-                if (nc < 0 || nc >= width) {
-                    return false;
-                }
-            }
-            if (nr < 0 || nr >= height) {
-                return false;
-            }
-            outIdx = nr * width + nc;
-            return true;
-        };
-
-        // 2026-05-03: biogeographic-realms extracted to gen/Biogeography.cpp.
-        aoc::map::gen::runBiogeographicRealms(grid);
-
-        // 2026-05-03: land bridges / refugia / metamorphic core complex
-        // extracted to gen/Biogeography.cpp.
-        aoc::map::gen::runLandBridges(grid, cylSim, lakeFlag);
-        aoc::map::gen::runRefugia(grid, cylSim, soilFert);
+        // 2026-05-03: metamorphic core complex extracted to gen/Biogeography.cpp.
         aoc::map::gen::runMetamorphicCoreComplex(grid, cylSim);
 
         // 2026-05-03: SESSION 3 extracted to gen/Session3.cpp.
         aoc::map::gen::AtmosphereOceanOutputs s3out;
-        aoc::map::gen::runAtmosphereOcean(grid, cylSim, sediment, lakeFlag, s3out);
-        std::vector<uint8_t>& climateHazard = s3out.climateHazard;
-        std::vector<uint8_t>& glacialFeat   = s3out.glacialFeat;
-        std::vector<uint8_t>& oceanZone     = s3out.oceanZone;
+        aoc::map::gen::runAtmosphereOcean(grid, cylSim, s3out);
         std::vector<float>& cloudCover      = s3out.cloudCover;
         std::vector<uint8_t>& flowDir       = s3out.flowDir;
 
         // 2026-05-03: SESSION 4 extracted to gen/Session4.cpp.
         aoc::map::gen::BiomeSubtypesInputs s4in;
         s4in.cylindrical   = cylSim;
-        s4in.seed          = config.seed;
-        s4in.sediment      = &sediment;
-        s4in.permafrost    = &permafrost;
         s4in.lakeFlag      = &lakeFlag;
         s4in.volcanism     = &volcanism;
         s4in.hazard        = &hazard;
         s4in.upwelling     = &upwelling;
-        s4in.climateHazard = &climateHazard;
-        s4in.oceanZone     = &oceanZone;
-        s4in.cloudCover    = &cloudCover;
         aoc::map::gen::BiomeSubtypesOutputs s4out;
         aoc::map::gen::runBiomeSubtypes(grid, s4in, s4out);
-        std::vector<uint16_t>& natHazard = s4out.natHazard;
         std::vector<uint8_t>& bSub       = s4out.bSub;
-        std::vector<uint8_t>& marineD    = s4out.marineD;
         std::vector<uint8_t>& wildlife   = s4out.wildlife;
-        std::vector<uint8_t>& disease    = s4out.disease;
-        std::vector<uint8_t>& windE      = s4out.windE;
-        std::vector<uint8_t>& solarE     = s4out.solarE;
-        std::vector<uint8_t>& hydroE     = s4out.hydroE;
-        std::vector<uint8_t>& geoE       = s4out.geoE;
-        std::vector<uint8_t>& tidalE     = s4out.tidalE;
-        std::vector<uint8_t>& waveE      = s4out.waveE;
-        std::vector<uint8_t>& atmExtras  = s4out.atmExtras;
-        std::vector<uint8_t>& hydExtras  = s4out.hydExtras;
-        std::vector<uint8_t>& eventMrk   = s4out.eventMrk;
 
-        // 2026-05-03: post-SESSION-4 analysis blocks (mountain passes,
-        // defensibility, domesticable, trade route, habitability, wetland,
-        // coral reef) extracted to gen/Mappability.cpp.
-        aoc::map::gen::runMountainPass(grid, cylSim);
-        aoc::map::gen::runDefensibility(grid, cylSim);
-        aoc::map::gen::runDomesticable(grid);
-        aoc::map::gen::runTradeRoutePotential(grid, marineD);
-        aoc::map::gen::runHabitability(grid, cylSim, soilFert, natHazard, disease, permafrost);
-        aoc::map::gen::runWetlandSubtype(grid);
+        // 2026-05-03: coral reef placement extracted to gen/Mappability.cpp.
         aoc::map::gen::runCoralReef(grid, bSub);
 
-        // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
-        aoc::map::gen::runCliffCoast(grid, cylSim);
-
-        // 2026-05-03: SESSION 12 extracted to gen/Session12.cpp.
-        aoc::map::gen::runCoastalLandforms(grid, cylSim, lakeFlag, orogeny);
-
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
-        aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);
+        aoc::map::gen::runInsolationSlope(grid, config.axialTilt);
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
 
-        // ---- CORAL REEF TIER CLASSIFICATION ----
-        // Categorize each Reef-feature tile:
-        //   1 fringing -- adjacent to land
-        //   2 barrier -- within 3 hexes of land but not adjacent
-        //   3 atoll -- biome subtype 11 (hotspot ring)
-        //   4 patch -- open shelf, isolated
-        std::vector<uint8_t> reefT(static_cast<std::size_t>(totalT), 0);
-        for (int32_t row = 0; row < height; ++row) {
-            for (int32_t col = 0; col < width; ++col) {
-                const int32_t i = row * width + col;
-                if (grid.feature(i) != aoc::map::FeatureType::Reef) {
-                    continue;
-                }
-                if (bSub[static_cast<std::size_t>(i)] == 11) {
-                    reefT[static_cast<std::size_t>(i)] = 3; // atoll
-                    continue;
-                }
-                bool adjLand  = false;
-                bool nearLand = false;
-                for (int32_t d = 0; d < 6; ++d) {
-                    int32_t nIdx;
-                    if (!nbHelper(col, row, d, nIdx)) {
-                        continue;
-                    }
-                    const aoc::map::TerrainType nt = grid.terrain(nIdx);
-                    if (nt != aoc::map::TerrainType::Ocean &&
-                        nt != aoc::map::TerrainType::ShallowWater) {
-                        adjLand = true;
-                        break;
-                    }
-                }
-                if (adjLand) {
-                    reefT[static_cast<std::size_t>(i)] = 1; // fringing
-                    continue;
-                }
-                for (int32_t dr = -3; dr <= 3 && !nearLand; ++dr) {
-                    const int32_t rr = row + dr;
-                    if (rr < 0 || rr >= height) {
-                        continue;
-                    }
-                    for (int32_t dc = -3; dc <= 3 && !nearLand; ++dc) {
-                        int32_t cc = col + dc;
-                        if (cylSim) {
-                            if (cc < 0) {
-                                cc += width;
-                            }
-                            if (cc >= width) {
-                                cc -= width;
-                            }
-                        } else if (cc < 0 || cc >= width) {
-                            continue;
-                        }
-                        const aoc::map::TerrainType nt = grid.terrain(rr * width + cc);
-                        if (nt != aoc::map::TerrainType::Ocean &&
-                            nt != aoc::map::TerrainType::ShallowWater) {
-                            nearLand = true;
-                        }
-                    }
-                }
-                reefT[static_cast<std::size_t>(i)] = nearLand ? 2 : 4;
-            }
-        }
-        grid.setReefTier(std::move(reefT));
-
-        grid.setNaturalHazard(std::move(natHazard));
         grid.setBiomeSubtype(std::move(bSub));
-        grid.setMarineDepth(std::move(marineD));
         grid.setWildlife(std::move(wildlife));
-        grid.setDisease(std::move(disease));
-        grid.setWindEnergy(std::move(windE));
-        grid.setSolarEnergy(std::move(solarE));
-        grid.setHydroEnergy(std::move(hydroE));
-        grid.setGeothermalEnergy(std::move(geoE));
-        grid.setTidalEnergy(std::move(tidalE));
-        grid.setWaveEnergy(std::move(waveE));
-        grid.setAtmosphericExtras(std::move(atmExtras));
-        grid.setHydroExtras(std::move(hydExtras));
-        grid.setEventMarker(std::move(eventMrk));
 
-        grid.setClimateHazard(std::move(climateHazard));
-        grid.setGlacialFeature(std::move(glacialFeat));
-        grid.setOceanZone(std::move(oceanZone));
         grid.setCloudCover(std::move(cloudCover));
         grid.setFlowDir(std::move(flowDir));
 
-        grid.setSoilFertility(soilFert);
         grid.setVolcanism(volcanism);
-        grid.setSeismicHazard(hazard);
         grid.setLakeFlag(lakeFlag);
-        grid.setUpwelling(upwelling);
     }
 
     // Erosion pass: connected-component flood fill on land. Components

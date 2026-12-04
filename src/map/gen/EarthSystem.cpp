@@ -10,7 +10,6 @@
 #include "aoc/map/gen/HexNeighbors.hpp"
 #include "aoc/simulation/resource/ResourceTypes.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -36,17 +35,13 @@ void runEarthSystemPasses(HexGrid& grid, bool cylindrical,
         return hexNeighbor(width, height, cylSim, col, row, dir, outIdx);
     };
 
-    out.soilFert  .assign(static_cast<std::size_t>(totalT), 0.50f);
     out.volcanism .assign(static_cast<std::size_t>(totalT), 0);
     out.hazard    .assign(static_cast<std::size_t>(totalT), 0);
-    out.permafrost.assign(static_cast<std::size_t>(totalT), 0);
     out.lakeFlag  .assign(static_cast<std::size_t>(totalT), 0);
     out.upwelling .assign(static_cast<std::size_t>(totalT), 0);
 
-    std::vector<float>&   soilFert   = out.soilFert;
     std::vector<uint8_t>& volcanism  = out.volcanism;
     std::vector<uint8_t>& hazard     = out.hazard;
-    std::vector<uint8_t>& permafrost = out.permafrost;
     std::vector<uint8_t>& lakeFlag   = out.lakeFlag;
     std::vector<uint8_t>& upwelling  = out.upwelling;
 
@@ -152,15 +147,6 @@ void runEarthSystemPasses(HexGrid& grid, bool cylindrical,
         }
     }
 
-    // ---- PERMAFROST ----
-    for (int32_t i = 0; i < totalT; ++i) {
-        const TerrainType t = grid.terrain(i);
-        if (t == TerrainType::Tundra
-            || t == TerrainType::Snow) {
-            permafrost[static_cast<std::size_t>(i)] = 1;
-        }
-    }
-
     // ---- MOUNTAIN GLACIERS ----
     for (int32_t row = 0; row < height; ++row) {
         const float lat = grid.latitudeFraction(row);
@@ -242,53 +228,6 @@ void runEarthSystemPasses(HexGrid& grid, bool cylindrical,
         if (nearLake) {
             grid.setResource(i, ResourceId{aoc::sim::goods::SALT});
         }
-    }
-
-    // ---- SOIL FERTILITY ----
-    for (int32_t i = 0; i < totalT; ++i) {
-        const TerrainType t = grid.terrain(i);
-        const FeatureType f = grid.feature(i);
-        float fert = 0.50f;
-        switch (t) {
-            case TerrainType::Grassland: fert = 0.65f; break;
-            case TerrainType::Plains:    fert = 0.55f; break;
-            case TerrainType::Desert:    fert = 0.20f; break;
-            case TerrainType::Tundra:    fert = 0.20f; break;
-            case TerrainType::Snow:      fert = 0.05f; break;
-            case TerrainType::Mountain:  fert = 0.30f; break;
-            default: break;
-        }
-        if (volcanism[static_cast<std::size_t>(i)] != 0) {
-            fert += 0.30f;
-        }
-        if (f == FeatureType::Floodplains) {
-            fert += 0.30f;
-        }
-        if (f == FeatureType::Jungle) {
-            fert -= 0.20f;
-        }
-        if (f == FeatureType::Marsh) {
-            fert += 0.10f;
-        }
-        const auto& ages = grid.crustAgeTile();
-        if (i < static_cast<int32_t>(ages.size())) {
-            const float a = ages[static_cast<std::size_t>(i)];
-            if (t == TerrainType::Grassland && a > 80.0f) {
-                fert += 0.20f;
-            }
-        }
-        const int32_t row = i / width;
-        const float lat = grid.latitudeFraction(row);
-        if (lat > 0.40f && lat < 0.65f
-            && (t == TerrainType::Plains
-                || t == TerrainType::Grassland)) {
-            fert += 0.15f;
-        }
-        if (permafrost[static_cast<std::size_t>(i)] != 0) {
-            fert *= 0.4f;
-        }
-        soilFert[static_cast<std::size_t>(i)] =
-            std::clamp(fert, 0.0f, 1.0f);
     }
 
     // ---- HOT SPRINGS / GEOTHERMAL ----
