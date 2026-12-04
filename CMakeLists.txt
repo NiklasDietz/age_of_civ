@@ -978,6 +978,7 @@ if(AOC_BUILD_TESTS)
         test_isostasy
         test_relief
         test_lakes
+        test_resource_reserves
         test_mapgen_regenerate
         test_game_snapshot
         test_game_control_validation

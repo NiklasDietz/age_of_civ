@@ -131,7 +131,7 @@ struct GoodDef {
         }
     }
     // Luxury resources: mix of renewable and finite
-    if (goodId >= 20 && goodId <= 28) {
+    if (goodId >= 20 && goodId <= 34) {
         switch (goodId) {
         case 20:
             return 50; // Gold ore: finite, scarce
