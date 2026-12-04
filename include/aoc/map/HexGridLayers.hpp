@@ -171,16 +171,7 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("soilPh", self.m_soilPh);
     visitor("iceCoverDuration", self.m_iceCoverDuration);
     visitor("hydropowerCapacity", self.m_hydropowerCapacity);
-    visitor("petIndex", self.m_petIndex);
     visitor("aridityIndex", self.m_aridityIndex);
-    visitor("erosionPotential", self.m_erosionPotential);
-    visitor("carbonStock", self.m_carbonStock);
-    visitor("wilderness", self.m_wilderness);
-    visitor("floodFrequency", self.m_floodFrequency);
-    visitor("canopyStratification", self.m_canopyStratification);
-    visitor("riparianForest", self.m_riparianForest);
-    visitor("magneticIntensity", self.m_magneticIntensity);
-    visitor("groundwaterDepth", self.m_groundwaterDepth);
     visitor("greenhouseCrop", self.m_greenhouseCrop);
     visitor("antiquitySite", self.m_antiquitySite);
     visitor("naturalWonder", self.m_naturalWonder);
