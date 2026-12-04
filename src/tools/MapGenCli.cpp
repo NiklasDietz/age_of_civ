@@ -19,16 +19,19 @@
 #include "aoc/map/StartPlacement.hpp"
 #include "aoc/map/LandmassMetrics.hpp"
 #include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/SphereField.hpp"
 #include "aoc/map/gen/SphereGeometry.hpp"
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <fstream>
 #include <mutex>
 #include <sstream>
@@ -204,7 +207,7 @@ void writeCsv(const aoc::map::HexGrid& grid, const std::string& path) {
     // straight-coastline artifact -- `--dump-plates` only reports per-plate
     // aggregates (bbox, centroid), which cannot show WHERE a boundary runs.
     // 255 is the unowned sentinel (HexGrid stores plate id in a uint8).
-    out << "Index,Col,Row,Terrain,Feature,Improvement,Owner,RiverEdgeMask,PlateId,Resource\n";
+    out << "Index,Col,Row,Terrain,Feature,Improvement,Owner,RiverEdgeMask,PlateId,Resource,ElevationTier\n";
 
     const int32_t width  = grid.width();
     const int32_t height = grid.height();
@@ -219,9 +222,45 @@ void writeCsv(const aoc::map::HexGrid& grid, const std::string& path) {
                 << static_cast<int>(grid.riverEdges(idx)) << ','
                 << static_cast<int>(grid.plateId(idx)) << ','
                 << (grid.resource(idx).isValid() ? static_cast<int>(grid.resource(idx).value) : -1)
-                << '\n';
+                << ',' << static_cast<int>(grid.elevation(idx)) << '\n';
         }
     }
+}
+
+/// Writes the sphere-field elevation raster as raw little-endian float32, row-major.
+void writeElevationRaster(const std::vector<float>& raster, const std::string& path) {
+    static_assert(std::endian::native == std::endian::little,
+                  "the raster file format is little-endian float32");
+    if (raster.size() != aoc::map::gen::SphereField::CELL_COUNT) {
+        std::fprintf(stderr, "error: writeElevationRaster: raster has %zu values, expected %zu\n",
+                     raster.size(), aoc::map::gen::SphereField::CELL_COUNT);
+        return;
+    }
+    std::ofstream out(path, std::ios::binary);
+    if (!out.is_open()) {
+        std::fprintf(stderr, "error: writeElevationRaster: cannot open '%s' for writing\n",
+                     path.c_str());
+        return;
+    }
+    out.write(reinterpret_cast<const char*>(raster.data()),
+              static_cast<std::streamsize>(raster.size() * sizeof(float)));
+    std::printf("wrote %s (%dx%d float32 elevation raster, metres)\n", path.c_str(),
+                aoc::map::gen::SphereField::LON_CELLS, aoc::map::gen::SphereField::LAT_CELLS);
+    const auto [lowest, highest] = std::minmax_element(raster.begin(), raster.end());
+    std::printf("elevation raster range: min %.1f m, max %.1f m\n",
+                static_cast<double>(*lowest), static_cast<double>(*highest));
+}
+
+void printTierHistogram(const aoc::map::HexGrid& grid) {
+    std::map<int, int32_t> counts;
+    for (int32_t idx = 0; idx < grid.width() * grid.height(); ++idx) {
+        ++counts[static_cast<int>(grid.elevation(idx))];
+    }
+    std::printf("elevation tier histogram (tier: tiles):");
+    for (const auto& [tier, tiles] : counts) {
+        std::printf(" %d: %d", tier, tiles);
+    }
+    std::printf("\n");
 }
 
 /// Clamp a caller-supplied grid dimension. width*height sizes ~50 per-tile
@@ -250,6 +289,11 @@ void usage(const char* prog) {
                  "          [--placement realistic|fair|random]\n"
                  "\n"
                  "Generates a single Continents map and writes it to disk for review.\n"
+                 "With --format csv the per-tile CSV carries an ElevationTier column, and\n"
+                 "<output>_elevation.f32 holds the 720x360 elevation raster (raw\n"
+                 "little-endian float32, metres, row-major; absent when the map type skips\n"
+                 "the plate simulation). Raster range and a tier histogram are printed.\n"
+                 "\n"
                  "Defaults: --seed 42 --width 140 --height 90 --output /tmp/map\n"
                  "          --format ascii  --topology cylindrical\n"
                  "          --projection lambert (equal-area, so a tile count is\n"
@@ -500,6 +544,13 @@ int main(int argc, char* argv[]) {
         const std::string path = outputBase + ".csv";
         writeCsv(grid, path);
         std::printf("wrote %s (per-tile CSV)\n", path.c_str());
+        const std::vector<float>& raster = grid.sphereFieldElevationSnapshot();
+        if (raster.empty()) {
+            std::printf("no elevation raster: this map type skips the plate simulation\n");
+        } else {
+            writeElevationRaster(raster, outputBase + "_elevation.f32");
+        }
+        printTierHistogram(grid);
     }
     for (const int32_t count : playerCounts) {
         aoc::Random startRng(config.seed);

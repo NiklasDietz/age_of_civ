@@ -14,13 +14,21 @@ Panels:
               boundaries drawn black. This is the panel that answers "is the
               coastline following a plate boundary?", which per-plate aggregate
               stats (--dump-plates gives bbox + centroid only) cannot.
+  hillshade -- the 720x360 equirectangular elevation raster lit from the
+              north-west. It is NOT a hex panel (the raster is equirectangular,
+              the hex panels are Lambert equal-area), so it sits below them and
+              is never overlaid. Drawn only when MAP_elevation.f32 exists next to
+              a CSV that carries the ElevationTier column.
+
+The terrain panel also draws river edges from RiverEdgeMask, one line on the
+boundary between the two tiles that share the edge.
 
 Usage:
     python3 tools/mapgen_render.py MAP.csv [-o OUT.png] [--scale N]
     python3 tools/mapgen_render.py MAP.csv --panel plates
 
 The CSV is the `aoc_mapgen --format csv` dump and must carry the PlateId
-column. Odd rows are shifted half a tile to honour the hex offset layout, so
+and RiverEdgeMask columns. Odd rows are shifted half a tile to honour the hex offset layout, so
 diagonal features do not read as staircases that are not there.
 """
 
@@ -28,6 +36,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
+import struct
 import sys
 from pathlib import Path
 
@@ -64,20 +74,47 @@ PLATE_RGB = [
     (0x80, 0x80, 0x00), (0xFF, 0xD8, 0xB1), (0x00, 0x00, 0x75), (0xA9, 0xA9, 0xA9),
 ]
 WATER_NAMES = {"Ocean", "Coast", "Shallow Water"}
+RIVER_RGB = (0x2C, 0x7B, 0xFF)
+
+# aoc::hex::DIRECTIONS (include/aoc/map/HexCoord.hpp); bit d of RiverEdgeMask is
+# the edge shared with the neighbour in direction d, as in MapRenderer::drawRiverEdges.
+HEX_DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
+RIVER_MASK_BITS = 6
+
+# Raster geometry, from SphereField (include/aoc/map/gen/SphereField.hpp).
+RASTER_LON_CELLS = 720
+RASTER_LAT_CELLS = 360
+RASTER_CELL_DEG = 0.5
+RASTER_BYTES = RASTER_LON_CELLS * RASTER_LAT_CELLS * 4
+RASTER_SUFFIX = "_elevation.f32"
+EARTH_RADIUS_M = 6_371_000.0
+
+# Hillshade lighting and look. The relief is gentle against a 55 km cell, so the
+# vertical axis is exaggerated or every slope reads as flat.
+SUN_AZIMUTH_DEG = 315.0
+SUN_ALTITUDE_DEG = 45.0
+VERTICAL_EXAGGERATION = 40.0
+MIN_COS_LAT = 0.02
+LAND_BASE_RGB = (0xA8, 0xA2, 0x7C)
+WATER_BASE_RGB = (0x2A, 0x5A, 0x7E)
+SHADE_GAIN = 1.4
+PANEL_GAP = 4
 
 
 def load(path):
     rows = {}
     width = height = 0
     with open(path, newline="") as fh:
-        for r in csv.DictReader(fh):
+        reader = csv.DictReader(fh)
+        has_tier = "ElevationTier" in (reader.fieldnames or ())
+        for r in reader:
             c, y = int(r["Col"]), int(r["Row"])
             rows[(c, y)] = r
             width = max(width, c + 1)
             height = max(height, y + 1)
     if not rows:
         sys.exit(f"error: {path} has no rows")
-    return rows, width, height
+    return rows, width, height, has_tier
 
 
 def hex_neighbours(col, row, width, height):
@@ -132,7 +169,99 @@ def render(rows, width, height, panel, scale):
                 for dx in range(sub):
                     if dx in (0, sub - 1) or dy in (0, sub - 1):
                         px[(x0 + dx) % (width * sub), row * sub + dy] = (0, 0, 0)
+    if panel == "terrain":
+        draw_rivers(img, rows, width, height, sub)
     return img
+
+
+def tile_centre(col, row, sub):
+    """Pixel centre of a tile in the half-tile-staggered hex panel."""
+    return col * sub + (sub // 2 if (row & 1) else 0) + sub / 2, row * sub + sub / 2
+
+
+def neighbour_offset(col, row, direction):
+    """Offset coordinates of the neighbour in `direction`, via odd-r axial maths so
+    the order is aoc::hex::neighbors; the column is not wrapped."""
+    dq, dr = HEX_DIRECTIONS[direction]
+    q = col - (row - (row & 1)) // 2 + dq
+    r = row + dr
+    return q + (r - (r & 1)) // 2, r
+
+
+def draw_rivers(img, rows, width, height, sub):
+    """Draw each RiverEdgeMask edge as a line across the boundary between the
+    two tiles sharing it, at the midpoint of their centres."""
+    draw = ImageDraw.Draw(img)
+    line_width = max(1, sub // 3)
+    for (col, row), r in rows.items():
+        mask = int(r.get("RiverEdgeMask", 0))
+        for direction in range(RIVER_MASK_BITS):
+            if not mask & (1 << direction):
+                continue
+            ncol, nrow = neighbour_offset(col, row, direction)
+            if not 0 <= nrow < height:
+                continue
+            ax, ay = tile_centre(col, row, sub)
+            bx, by = tile_centre(ncol, nrow, sub)
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            length = math.hypot(bx - ax, by - ay)
+            px, py = -(by - ay) / length * sub / 2, (bx - ax) / length * sub / 2
+            for wrap in (-width * sub, 0, width * sub):
+                draw.line([(mx - px + wrap, my - py), (mx + px + wrap, my + py)],
+                          fill=RIVER_RGB, width=line_width)
+
+
+def load_raster(path):
+    """Read the little-endian float32 raster, row 0 = south."""
+    data = Path(path).read_bytes()
+    if len(data) != RASTER_BYTES:
+        sys.exit(f"error: load_raster: {path} is {len(data)} bytes, expected {RASTER_BYTES}")
+    return struct.unpack(f"<{RASTER_LON_CELLS * RASTER_LAT_CELLS}f", data)
+
+
+def hillshade(raster):
+    """Equirectangular hillshade, north up. Gradients use metres per cell, with
+    the east-west spacing shrinking by cos(latitude)."""
+    lon_n, lat_n = RASTER_LON_CELLS, RASTER_LAT_CELLS
+    cell_m = math.radians(RASTER_CELL_DEG) * EARTH_RADIUS_M
+    zenith = math.radians(90.0 - SUN_ALTITUDE_DEG)
+    azimuth = math.radians(SUN_AZIMUTH_DEG)
+    img = Image.new("RGB", (lon_n, lat_n))
+    px = img.load()
+    for lat in range(lat_n):
+        lat_deg = -90.0 + (lat + 0.5) * RASTER_CELL_DEG
+        dx_m = cell_m * max(math.cos(math.radians(lat_deg)), MIN_COS_LAT)
+        south = raster[max(lat - 1, 0) * lon_n:][:lon_n]
+        north = raster[min(lat + 1, lat_n - 1) * lon_n:][:lon_n]
+        here = raster[lat * lon_n:][:lon_n]
+        for lon in range(lon_n):
+            dzdx = (here[(lon + 1) % lon_n] - here[lon - 1]) / (2 * dx_m)
+            dzdy = (north[lon] - south[lon]) / (2 * cell_m)
+            dzdx, dzdy = dzdx * VERTICAL_EXAGGERATION, dzdy * VERTICAL_EXAGGERATION
+            slope = math.atan(math.hypot(dzdx, dzdy))
+            aspect = math.atan2(dzdy, -dzdx)
+            light = (math.cos(zenith) * math.cos(slope) +
+                     math.sin(zenith) * math.sin(slope) * math.cos(azimuth - aspect))
+            base = LAND_BASE_RGB if here[lon] >= 0.0 else WATER_BASE_RGB
+            shade = max(0.0, light)
+            px[(lon, lat_n - 1 - lat)] = tuple(min(255, int(v * shade * SHADE_GAIN)) for v in base)
+    return img
+
+
+def stack_panels(panels):
+    """Stack panels top to bottom, left-aligned, PANEL_GAP black pixels apart."""
+    out = Image.new("RGB", (max(p.width for p in panels),
+                            sum(p.height for p in panels) + PANEL_GAP * (len(panels) - 1)))
+    y = 0
+    for p in panels:
+        out.paste(p, (0, y))
+        y += p.height + PANEL_GAP
+    return out
+
+
+def raster_path_for(csv_path):
+    p = Path(csv_path)
+    return p.with_name(p.stem + RASTER_SUFFIX)
 
 
 def main():
@@ -140,21 +269,25 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv_path")
     ap.add_argument("-o", "--out", default=None)
-    ap.add_argument("--panel", choices=("terrain", "plates", "both"), default="both")
+    ap.add_argument("--panel", choices=("terrain", "plates", "hillshade", "all"), default="all",
+                    help="all = terrain, plates and (when the raster exists) hillshade")
     ap.add_argument("--scale", type=int, default=4, help="pixels per tile (min 2)")
     args = ap.parse_args()
 
-    rows, width, height = load(args.csv_path)
+    rows, width, height, has_tier = load(args.csv_path)
     out = Path(args.out) if args.out else Path(args.csv_path).with_suffix(".png")
+    raster_path = raster_path_for(args.csv_path)
+    has_raster = has_tier and raster_path.is_file()
 
-    if args.panel == "both":
-        a = render(rows, width, height, "terrain", args.scale)
-        b = render(rows, width, height, "plates", args.scale)
-        img = Image.new("RGB", (a.width, a.height + b.height + 4), (0, 0, 0))
-        img.paste(a, (0, 0))
-        img.paste(b, (0, a.height + 4))
-    else:
-        img = render(rows, width, height, args.panel, args.scale)
+    wanted = ("terrain", "plates", "hillshade") if args.panel == "all" else (args.panel,)
+    if "hillshade" in wanted and not has_raster:
+        if args.panel == "hillshade":
+            sys.exit(f"error: main: no hillshade without {raster_path} and an ElevationTier column")
+        wanted = tuple(w for w in wanted if w != "hillshade")
+        print(f"no hillshade panel: {raster_path} or the ElevationTier column is missing")
+    panels = [hillshade(load_raster(raster_path)) if w == "hillshade"
+              else render(rows, width, height, w, args.scale) for w in wanted]
+    img = stack_panels(panels)
 
     img.save(out)
     print(f"wrote {out} ({img.width}x{img.height})")
