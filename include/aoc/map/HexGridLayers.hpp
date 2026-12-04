@@ -68,13 +68,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("atmosphericExtras", self.m_atmosphericExtras);
     visitor("hydroExtras", self.m_hydroExtras);
     visitor("eventMarker", self.m_eventMarker);
-    visitor("mountainPass", self.m_mountainPass);
-    visitor("defensibility", self.m_defensibility);
-    visitor("domesticable", self.m_domesticable);
-    visitor("tradeRoutePotential", self.m_tradeRoutePotential);
-    visitor("habitability", self.m_habitability);
-    visitor("wetlandSubtype", self.m_wetlandSubtype);
-    visitor("reefTier", self.m_reefTier);
     visitor("cliffCoast", self.m_cliffCoast);
     visitor("coastalLandform", self.m_coastalLandform);
     visitor("riverRegime", self.m_riverRegime);

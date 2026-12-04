@@ -158,13 +158,6 @@ public:
         AtmExtras,      ///< Föhn / katabatic / pressure cells / vortex
         HydroExtras,    ///< Aquifers / springs / lake types
         Events,         ///< Eruption sites / impact craters / supervolcano
-        Pass,           ///< Mountain pass (saddle between mountain massifs)
-        Defense,        ///< Defensibility 0-255
-        Domestic,       ///< Domesticable species bitfield
-        Trade,          ///< Trade route potential
-        Habit,          ///< Habitability composite score
-        Wetland,        ///< Wetland subtypes (peat/swamp/fen/floodplain)
-        Reef,           ///< Coral reef tier (fringing/barrier/atoll/patch)
         Religion,       ///< Dominant religion of the owning city (Civ VI religion lens, 2026-09-05)
         Cliff,          ///< Cliff coast (hard rock / fjord / headland / ice)
         CoastalLF,      ///< Coastal landforms (stack/spit/bar/tombolo/lagoon/flat/foreland)

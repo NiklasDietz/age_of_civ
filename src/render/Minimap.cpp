@@ -263,22 +263,6 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::Habit: {
-                const auto& h = grid.habitability();
-                if (!h.empty() && si < h.size()) {
-                    const float v = static_cast<float>(h[si]) / 255.0f;
-                    setRGB(0.20f * (1.0f - v), 0.30f + 0.65f * v, 0.20f);
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Trade: {
-                const auto& tp = grid.tradeRoutePotential();
-                if (!tp.empty() && si < tp.size()) {
-                    const float v = static_cast<float>(tp[si]) / 255.0f;
-                    setRGB(0.10f + 0.85f * v, 0.65f * v, 0.20f);
-                }
-                break;
-            }
             case aoc::render::GameRenderer::MapOverlay::Realms: {
                 const auto& iso = grid.isolatedRealm();
                 const auto& bri = grid.landBridge();

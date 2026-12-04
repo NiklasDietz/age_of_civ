@@ -2348,8 +2348,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // mechanics + overlays can read.
     // ============================================================
     if (config.mapType == MapType::Continents) {
-        const int32_t totalT = width * height;
-
         // 2026-05-03: EARTH-SYSTEM POST-PASSES (lakes through wetlands)
         // extracted to gen/EarthSystem.cpp. Biogeographic realms / land
         // bridges / refugia / metamorphic-core remain inline below because
@@ -2442,36 +2440,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             }
         }
 
-        // Trailing in-stack helper retained for biogeographic / land-bridge
-        // / refugia / metamorphic blocks that still need it.
-        auto nbHelper = [&](int32_t col, int32_t row, int32_t dir, int32_t& outIdx) {
-            const bool oddRow                 = (row & 1) != 0;
-            static const int32_t DCOL_EVEN[6] = {+1, 0, -1, -1, 0, +1};
-            static const int32_t DCOL_ODD[6]  = {+1, +1, 0, -1, -1, 0};
-            static const int32_t DROW[6]      = {0, -1, -1, 0, +1, +1};
-            const int32_t dc                  = oddRow ? DCOL_ODD[dir] : DCOL_EVEN[dir];
-            const int32_t dr                  = DROW[dir];
-            int32_t nc                        = col + dc;
-            int32_t nr                        = row + dr;
-            if (cylSim) {
-                if (nc < 0) {
-                    nc += width;
-                }
-                if (nc >= width) {
-                    nc -= width;
-                }
-            } else {
-                if (nc < 0 || nc >= width) {
-                    return false;
-                }
-            }
-            if (nr < 0 || nr >= height) {
-                return false;
-            }
-            outIdx = nr * width + nc;
-            return true;
-        };
-
         // 2026-05-03: biogeographic-realms extracted to gen/Biogeography.cpp.
         aoc::map::gen::runBiogeographicRealms(grid);
 
@@ -2520,15 +2488,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         std::vector<uint8_t>& hydExtras  = s4out.hydExtras;
         std::vector<uint8_t>& eventMrk   = s4out.eventMrk;
 
-        // 2026-05-03: post-SESSION-4 analysis blocks (mountain passes,
-        // defensibility, domesticable, trade route, habitability, wetland,
-        // coral reef) extracted to gen/Mappability.cpp.
-        aoc::map::gen::runMountainPass(grid, cylSim);
-        aoc::map::gen::runDefensibility(grid, cylSim);
-        aoc::map::gen::runDomesticable(grid);
-        aoc::map::gen::runTradeRoutePotential(grid, marineD);
-        aoc::map::gen::runHabitability(grid, cylSim, soilFert, natHazard, disease, permafrost);
-        aoc::map::gen::runWetlandSubtype(grid);
+        // 2026-05-03: coral reef placement extracted to gen/Mappability.cpp.
         aoc::map::gen::runCoralReef(grid, bSub);
 
         // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
@@ -2542,70 +2502,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
-
-        // ---- CORAL REEF TIER CLASSIFICATION ----
-        // Categorize each Reef-feature tile:
-        //   1 fringing -- adjacent to land
-        //   2 barrier -- within 3 hexes of land but not adjacent
-        //   3 atoll -- biome subtype 11 (hotspot ring)
-        //   4 patch -- open shelf, isolated
-        std::vector<uint8_t> reefT(static_cast<std::size_t>(totalT), 0);
-        for (int32_t row = 0; row < height; ++row) {
-            for (int32_t col = 0; col < width; ++col) {
-                const int32_t i = row * width + col;
-                if (grid.feature(i) != aoc::map::FeatureType::Reef) {
-                    continue;
-                }
-                if (bSub[static_cast<std::size_t>(i)] == 11) {
-                    reefT[static_cast<std::size_t>(i)] = 3; // atoll
-                    continue;
-                }
-                bool adjLand  = false;
-                bool nearLand = false;
-                for (int32_t d = 0; d < 6; ++d) {
-                    int32_t nIdx;
-                    if (!nbHelper(col, row, d, nIdx)) {
-                        continue;
-                    }
-                    const aoc::map::TerrainType nt = grid.terrain(nIdx);
-                    if (nt != aoc::map::TerrainType::Ocean &&
-                        nt != aoc::map::TerrainType::ShallowWater) {
-                        adjLand = true;
-                        break;
-                    }
-                }
-                if (adjLand) {
-                    reefT[static_cast<std::size_t>(i)] = 1; // fringing
-                    continue;
-                }
-                for (int32_t dr = -3; dr <= 3 && !nearLand; ++dr) {
-                    const int32_t rr = row + dr;
-                    if (rr < 0 || rr >= height) {
-                        continue;
-                    }
-                    for (int32_t dc = -3; dc <= 3 && !nearLand; ++dc) {
-                        int32_t cc = col + dc;
-                        if (cylSim) {
-                            if (cc < 0) {
-                                cc += width;
-                            }
-                            if (cc >= width) {
-                                cc -= width;
-                            }
-                        } else if (cc < 0 || cc >= width) {
-                            continue;
-                        }
-                        const aoc::map::TerrainType nt = grid.terrain(rr * width + cc);
-                        if (nt != aoc::map::TerrainType::Ocean &&
-                            nt != aoc::map::TerrainType::ShallowWater) {
-                            nearLand = true;
-                        }
-                    }
-                }
-                reefT[static_cast<std::size_t>(i)] = nearLand ? 2 : 4;
-            }
-        }
-        grid.setReefTier(std::move(reefT));
 
         grid.setNaturalHazard(std::move(natHazard));
         grid.setBiomeSubtype(std::move(bSub));

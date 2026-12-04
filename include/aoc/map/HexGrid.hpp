@@ -960,52 +960,6 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& eventMarker() const { return this->m_eventMarker; }
     void setEventMarker(std::vector<uint8_t> v) { this->m_eventMarker = std::move(v); }
 
-    /// Per-tile mountain-pass flag -- 1 if saddle between two mountain
-    /// massifs (movement chokepoint, low elevation surrounded by high).
-    [[nodiscard]] const std::vector<uint8_t>& mountainPass() const { return this->m_mountainPass; }
-    void setMountainPass(std::vector<uint8_t> v) { this->m_mountainPass = std::move(v); }
-
-    /// Per-tile defensibility score 0-255 (elevation advantage + flank
-    /// protection from rivers/water/mountains).
-    [[nodiscard]] const std::vector<uint8_t>& defensibility() const {
-        return this->m_defensibility;
-    }
-    void setDefensibility(std::vector<uint8_t> v) { this->m_defensibility = std::move(v); }
-
-    /// Per-tile domesticable-species bitfield.
-    /// b0 cattle/buffalo, b1 horses, b2 sheep, b3 goats, b4 llamas,
-    /// b5 camels, b6 reindeer, b7 pigs.
-    [[nodiscard]] const std::vector<uint8_t>& domesticable() const { return this->m_domesticable; }
-    void setDomesticable(std::vector<uint8_t> v) { this->m_domesticable = std::move(v); }
-
-    /// Per-tile trade-route potential 0-255.
-    /// High where mountain passes / rivers / coast / flat terrain
-    /// connect distant settlements with low effective transport cost.
-    [[nodiscard]] const std::vector<uint8_t>& tradeRoutePotential() const {
-        return this->m_tradeRoutePotential;
-    }
-    void setTradeRoutePotential(std::vector<uint8_t> v) {
-        this->m_tradeRoutePotential = std::move(v);
-    }
-
-    /// Per-tile habitability score 0-255 (composite: fertility + soft
-    /// climate + freshwater + low hazard + biome quality). Game uses
-    /// for AI city-placement scoring.
-    [[nodiscard]] const std::vector<uint8_t>& habitability() const { return this->m_habitability; }
-    void setHabitability(std::vector<uint8_t> v) { this->m_habitability = std::move(v); }
-
-    /// Per-tile wetland subtype.
-    /// 0 none/Marsh-generic, 1 peat bog, 2 swamp, 3 fen, 4 floodplain.
-    [[nodiscard]] const std::vector<uint8_t>& wetlandSubtype() const {
-        return this->m_wetlandSubtype;
-    }
-    void setWetlandSubtype(std::vector<uint8_t> v) { this->m_wetlandSubtype = std::move(v); }
-
-    /// Per-tile coral reef tier.
-    /// 0 none, 1 fringing reef, 2 barrier reef, 3 atoll, 4 patch reef.
-    [[nodiscard]] const std::vector<uint8_t>& reefTier() const { return this->m_reefTier; }
-    void setReefTier(std::vector<uint8_t> v) { this->m_reefTier = std::move(v); }
-
     /// Per-tile cliff-coast classification.
     /// 0 = none / beach / passable, 1 = hard rock cliff (sheer drop --
     /// units cannot embark/disembark, ships cannot land here),
@@ -1208,13 +1162,6 @@ private:
     std::vector<uint8_t> m_atmosphericExtras;
     std::vector<uint8_t> m_hydroExtras;
     std::vector<uint8_t> m_eventMarker;
-    std::vector<uint8_t> m_mountainPass;
-    std::vector<uint8_t> m_defensibility;
-    std::vector<uint8_t> m_domesticable;
-    std::vector<uint8_t> m_tradeRoutePotential;
-    std::vector<uint8_t> m_habitability;
-    std::vector<uint8_t> m_wetlandSubtype;
-    std::vector<uint8_t> m_reefTier;
     std::vector<uint8_t> m_cliffCoast;
     std::vector<uint8_t> m_coastalLandform;
     std::vector<uint8_t> m_riverRegime;
