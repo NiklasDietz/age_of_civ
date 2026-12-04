@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -94,6 +95,46 @@ TEST_CASE("a truncated file is rejected and the target grid is untouched") {
     target.initialize(3, 3);
     CHECK(aoc::save::loadMapFile(path, target) == aoc::ErrorCode::SaveCorrupted);
     CHECK(target.width() == 3);
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("a per-tile layer shorter than the grid is rejected and the target grid is untouched") {
+    // Header (magic, version, width, height, topology, seed) + u32 layer count, then the first
+    // record: u16 name length, "terrain", u8 kind, u32 element count, one byte per element.
+    constexpr std::size_t FIRST_RECORD_OFFSET = 4 + 4 + 4 + 4 + 1 + 8 + 4;
+    constexpr std::size_t COUNT_OFFSET        = FIRST_RECORD_OFFSET + 2 + 7 + 1;
+    constexpr std::size_t ELEMENTS_OFFSET     = COUNT_OFFSET + 4;
+    constexpr uint32_t SHORT_COUNT            = 5;
+
+    const std::string path = scratchPath("aoc_test_map_short_layer.aocmap");
+    REQUIRE(aoc::save::saveMapFile(path, sampleGrid()) == aoc::ErrorCode::Ok);
+    std::vector<uint8_t> bytes;
+    {
+        std::ifstream in(path, std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    REQUIRE(std::string(bytes.begin() + FIRST_RECORD_OFFSET + 2,
+                        bytes.begin() + FIRST_RECORD_OFFSET + 9) == "terrain");
+    const uint32_t tiles = 12 * 8;
+    for (std::size_t i = 0; i < sizeof(uint32_t); ++i) {
+        REQUIRE(bytes[COUNT_OFFSET + i] == ((tiles >> (8 * i)) & 0xFFu));
+        bytes[COUNT_OFFSET + i] = static_cast<uint8_t>((SHORT_COUNT >> (8 * i)) & 0xFFu);
+    }
+    // Drop the surplus elements so every later record still parses and only the count lies.
+    bytes.erase(bytes.begin() + ELEMENTS_OFFSET + SHORT_COUNT,
+                bytes.begin() + ELEMENTS_OFFSET + tiles);
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(bytes.data()),
+                  static_cast<std::streamsize>(bytes.size()));
+    }
+
+    aoc::map::HexGrid target;
+    target.initialize(3, 3);
+    CHECK(aoc::save::loadMapFile(path, target) == aoc::ErrorCode::SaveCorrupted);
+    CHECK(target.width() == 3);
+    CHECK(target.height() == 3);
+    CHECK(target.tileCount() == 9);
     std::filesystem::remove(path);
 }
 

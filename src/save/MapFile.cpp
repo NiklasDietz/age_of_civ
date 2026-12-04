@@ -27,6 +27,7 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -35,7 +36,7 @@ namespace aoc::save {
 namespace {
 
 constexpr uint32_t MAP_FILE_MAGIC   = 0x4D434F41u; // "AOCM"
-constexpr uint32_t MAP_FILE_VERSION = 1;
+constexpr uint32_t MAP_FILE_VERSION = 2;
 constexpr std::size_t HEADER_BYTES  = 4 + 4 + 4 + 4 + 1 + 8;
 
 enum class LayerKind : uint8_t { U8 = 1, I8, U16, I16, I32, F32, PairF32, MapI32U16 };
@@ -193,12 +194,27 @@ struct LayerWriter {
 /// does not match the member's element type (the caller then skips it).
 using LayerReader = std::function<bool(ReadBuffer&, LayerKind, uint32_t)>;
 
+/// Vector layers sized by something other than the tile count: per plate, per
+/// hotspot, per row, and the fixed-size sphere raster.
+constexpr std::array<std::string_view, 9> NON_TILE_LAYERS = {
+    "hotspots",       "plateMotion",  "plateCenter",
+    "plateLandFrac",  "plateCrustAge", "plateMergesAbsorbed",
+    "plateIsPolar",   "sphereFieldElevationSnapshot", "rowLatitudeDeg",
+};
+
 /// visitLayers() visitor: one LayerReader per layer name, bound to the grid
 /// member it fills. Bind after initialize(): the members must already exist.
+/// The sparse-map layers are keyed by tile and carry no per-tile count.
 struct LayerBinder {
     std::unordered_map<std::string, LayerReader> readers;
+    /// Names of the vector layers whose record count must match the tile count.
+    std::unordered_set<std::string> perTileLayers;
 
     template <class T> void operator()(std::string_view name, std::vector<T>& values) {
+        if (std::find(NON_TILE_LAYERS.begin(), NON_TILE_LAYERS.end(), name) ==
+            NON_TILE_LAYERS.end()) {
+            this->perTileLayers.emplace(name);
+        }
         std::vector<T>* target = &values;
         this->readers.emplace(std::string(name),
                               [target](ReadBuffer& in, LayerKind kind, uint32_t count) {
@@ -250,6 +266,16 @@ constexpr std::array<std::string_view, 18> GAME_GRID_LAYERS = {
     "pillaged",        // v19
 };
 
+/// An absent worldgen layer is written with zero records; a game layer is
+/// always sized by initialize(), so only the tile count is legal for it.
+bool layerCountMatchesGrid(const LayerBinder& binder, const std::string& name, uint32_t count,
+                           std::size_t tileCount) {
+    if (binder.perTileLayers.find(name) == binder.perTileLayers.end()) {
+        return true;
+    }
+    return count == tileCount || (count == 0 && !isGameGridLayer(name));
+}
+
 void writeLayerBlock(WriteBuffer& out, const aoc::map::HexGrid& grid, bool gameLayersOnly) {
     WriteBuffer records;
     LayerWriter writer{records, gameLayersOnly};
@@ -295,6 +321,7 @@ ErrorCode readGridLayers(ReadBuffer& in, aoc::map::HexGrid& grid, const char* so
     const uint32_t layerCount = in.readU32();
     LayerBinder binder;
     grid.visitLayers(binder);
+    const std::size_t tileCount = static_cast<std::size_t>(grid.tileCount());
 
     uint32_t applied = 0;
     uint32_t skipped = 0;
@@ -306,6 +333,11 @@ ErrorCode readGridLayers(ReadBuffer& in, aoc::map::HexGrid& grid, const char* so
         if (in.isCorrupt() || perEntry == 0 || !in.canReadRecords(count, perEntry)) {
             LOG_ERROR("MapFile: layer '%s' (%u entries) exceeds '%s'", name.c_str(), count,
                       source);
+            return ErrorCode::SaveCorrupted;
+        }
+        if (!layerCountMatchesGrid(binder, name, count, tileCount)) {
+            LOG_ERROR("readGridLayers: layer '%s' has %u records for a %zu-tile grid in '%s'",
+                      name.c_str(), count, tileCount, source);
             return ErrorCode::SaveCorrupted;
         }
         const std::unordered_map<std::string, LayerReader>::iterator reader =
