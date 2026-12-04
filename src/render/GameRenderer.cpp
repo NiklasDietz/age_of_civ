@@ -324,31 +324,6 @@ void GameRenderer::render(vulkan_app::renderer::Renderer2D& renderer2d,
                                 fillA = 0.55f;
                             }
                         }
-                    } else if (this->overlayMode == MapOverlay::Hazard) {
-                        const auto& hz = grid.seismicHazard();
-                        if (!hz.empty()) {
-                            const uint8_t h    = hz[static_cast<std::size_t>(index)];
-                            const uint8_t lvl  = h & 0x07;
-                            const bool tsunami = (h & 0x08) != 0;
-                            if (lvl > 0 || tsunami) {
-                                fillR   = 0.50f + 0.15f * static_cast<float>(lvl);
-                                fillG   = (lvl >= 3) ? 0.10f : 0.40f;
-                                fillB   = tsunami ? 0.85f : 0.10f;
-                                fillA   = 0.55f;
-                                useFill = true;
-                            }
-                        }
-                    } else if (this->overlayMode == MapOverlay::Soil) {
-                        const auto& sf = grid.soilFertility();
-                        if (!sf.empty()) {
-                            const float s = sf[static_cast<std::size_t>(index)];
-                            // Brown (poor) → green (rich)
-                            fillR   = 0.45f + 0.15f * (1.0f - s);
-                            fillG   = 0.30f + 0.55f * s;
-                            fillB   = 0.20f * (1.0f - s);
-                            fillA   = 0.55f;
-                            useFill = true;
-                        }
                     } else if (this->overlayMode == MapOverlay::Religion) {
                         // Tint an owned tile with the dominant religion of the
                         // owner's nearest city (pressure lives per city).

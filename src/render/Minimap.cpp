@@ -227,26 +227,6 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::Hazard: {
-                const auto& h = grid.seismicHazard();
-                if (!h.empty() && si < h.size()) {
-                    const uint8_t lvl = h[si] & 0x07;
-                    const bool tsu    = (h[si] & 0x08) != 0;
-                    if (lvl > 0 || tsu) {
-                        setRGB(0.50f + 0.15f * lvl, (lvl >= 3) ? 0.10f : 0.40f,
-                               tsu ? 0.85f : 0.10f);
-                    }
-                }
-                break;
-            }
-            case aoc::render::GameRenderer::MapOverlay::Soil: {
-                const auto& s = grid.soilFertility();
-                if (!s.empty() && si < s.size()) {
-                    const float v = s[si];
-                    setRGB(0.45f + 0.15f * (1.0f - v), 0.30f + 0.55f * v, 0.20f * (1.0f - v));
-                }
-                break;
-            }
             case aoc::render::GameRenderer::MapOverlay::Insolation: {
                 const auto& iv = grid.solarInsolation();
                 if (!iv.empty() && si < iv.size()) {

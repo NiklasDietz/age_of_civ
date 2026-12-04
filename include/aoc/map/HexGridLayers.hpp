@@ -40,11 +40,8 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("sedimentDepth", self.m_sedimentDepth);
     visitor("rockType", self.m_rockType);
     visitor("marginType", self.m_marginType);
-    visitor("soilFertility", self.m_soilFertility);
     visitor("volcanism", self.m_volcanism);
-    visitor("seismicHazard", self.m_seismicHazard);
     visitor("lakeFlag", self.m_lakeFlag);
-    visitor("upwelling", self.m_upwelling);
     visitor("cloudCover", self.m_cloudCover);
     visitor("flowDir", self.m_flowDir);
     visitor("biomeSubtype", self.m_biomeSubtype);

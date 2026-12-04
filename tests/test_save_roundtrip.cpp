@@ -94,9 +94,9 @@ void buildWorld(World& w) {
     // Worldgen-only layers are deliberately NOT saved (v12); populate them so
     // the load below can prove they come back in their fresh, empty state.
     w.grid.setRowLatitudes(std::vector<float>(16, 12.5f));
-    std::vector<float> fertility(static_cast<std::size_t>(w.grid.tileCount()), 0.4f);
-    fertility[17] = 0.95f;
-    w.grid.setSoilFertility(std::move(fertility));
+    std::vector<float> sediment(static_cast<std::size_t>(w.grid.tileCount()), 0.4f);
+    sediment[17] = 0.95f;
+    w.grid.setSedimentDepth(std::move(sediment));
     w.grid.setRockType(std::vector<uint8_t>(static_cast<std::size_t>(w.grid.tileCount()), 9));
 
     w.gameState.initialize(3);
@@ -716,7 +716,7 @@ TEST_CASE("save -> load -> save reproduces identical bytes") {
                   "first game layer lost by save/load: " << layerCompare.firstMismatch);
     // v12: worldgen-only layers are not in the save; the loaded grid holds them
     // in the fresh state HexGrid::initialize() leaves (empty), not stale data.
-    CHECK(loaded.grid.soilFertility().empty());
+    CHECK(loaded.grid.sedimentDepth().empty());
     CHECK(loaded.grid.rowLatitudes().empty());
 
     // Resave the loaded state: byte-identical to the first save.

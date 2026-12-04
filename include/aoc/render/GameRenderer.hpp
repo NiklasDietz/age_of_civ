@@ -136,8 +136,6 @@ public:
         RockType,       ///< Per-tile rock-type tag -- Sed / Igneous / Metamorphic / Ophiolite
         Margins,        ///< Active (red) vs passive (blue) continental margins
         Volcanism,      ///< Volcano/hot-spring/dune/inselberg markers
-        Hazard,         ///< Seismic + tsunami hazard intensity
-        Soil,           ///< Soil fertility 0..1
         Clouds,         ///< Cloud cover proxy
         Flow,           ///< Drainage flow direction (downhill)
         BiomeSub,       ///< Biome subtypes (Mediterranean / taiga / atoll / etc)

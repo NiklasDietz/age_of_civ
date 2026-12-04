@@ -2329,17 +2329,16 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
 
     // ============================================================
     // EARTH-SYSTEM POST-PASSES (lakes / volcanism / hazard /
-    // permafrost / upwelling / deltas / salt flats / soil fertility /
-    // mountain glaciers). All driven by the real tectonic + climate
-    // data computed earlier; populate per-tile vectors that the game
-    // mechanics + overlays can read.
+    // upwelling / deltas / salt flats / mountain glaciers). All
+    // driven by the real tectonic + climate data computed earlier;
+    // populate per-tile vectors that the game mechanics + overlays
+    // can read.
     // ============================================================
     if (config.mapType == MapType::Continents) {
         // 2026-05-03: EARTH-SYSTEM POST-PASSES (lakes through wetlands)
         // extracted to gen/EarthSystem.cpp.
         aoc::map::gen::EarthSystemOutputs esOut;
         aoc::map::gen::runEarthSystemPasses(grid, cylSim, sediment, esOut);
-        std::vector<float>& soilFert     = esOut.soilFert;
         std::vector<uint8_t>& volcanism  = esOut.volcanism;
         std::vector<uint8_t>& hazard     = esOut.hazard;
         std::vector<uint8_t>& lakeFlag   = esOut.lakeFlag;
@@ -2459,11 +2458,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setCloudCover(std::move(cloudCover));
         grid.setFlowDir(std::move(flowDir));
 
-        grid.setSoilFertility(soilFert);
         grid.setVolcanism(volcanism);
-        grid.setSeismicHazard(hazard);
         grid.setLakeFlag(lakeFlag);
-        grid.setUpwelling(upwelling);
     }
 
     // Erosion pass: connected-component flood fill on land. Components

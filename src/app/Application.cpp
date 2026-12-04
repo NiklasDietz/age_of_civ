@@ -3346,9 +3346,9 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
         aoc::ui::Widget* w = this->m_uiManager.getWidget(this->m_creatorPanelId);
         if (w != nullptr) {
             // HorizontalWrap auto-flows children into multiple rows
-            // when total width exceeds container. With ~70 buttons in
+            // when total width exceeds container. With ~45 buttons in
             // creator we need wrap; single row at button width 64
-            // would need ~4500 px wide screen.
+            // would need ~3000 px wide screen.
             w->layoutDirection = aoc::ui::LayoutDirection::HorizontalWrap;
             w->padding         = {6.0f, 8.0f, 6.0f, 8.0f};
             w->childSpacing    = 6.0f;
@@ -3818,8 +3818,6 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("Rock", aoc::render::GameRenderer::MapOverlay::RockType);
     addOverlayBtn("Margins", aoc::render::GameRenderer::MapOverlay::Margins);
     addOverlayBtn("Volc", aoc::render::GameRenderer::MapOverlay::Volcanism);
-    addOverlayBtn("Quake", aoc::render::GameRenderer::MapOverlay::Hazard);
-    addOverlayBtn("Soil", aoc::render::GameRenderer::MapOverlay::Soil);
     addOverlayBtn("Cloud", aoc::render::GameRenderer::MapOverlay::Clouds);
     addOverlayBtn("Flow", aoc::render::GameRenderer::MapOverlay::Flow);
     addOverlayBtn("BioSub", aoc::render::GameRenderer::MapOverlay::BiomeSub);

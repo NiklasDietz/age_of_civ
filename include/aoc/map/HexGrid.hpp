@@ -801,25 +801,11 @@ public:
     [[nodiscard]] const std::vector<uint8_t>& marginType() const { return this->m_marginType; }
     void setMarginType(std::vector<uint8_t> v) { this->m_marginType = std::move(v); }
 
-    /// Per-tile soil fertility 0..1. 0 = barren (laterite/podzol/desert),
-    /// 0.5 = average, 1.0 = excellent (chernozem/volcanic/alluvial/loess).
-    /// Drives agricultural yield.
-    [[nodiscard]] const std::vector<float>& soilFertility() const { return this->m_soilFertility; }
-    void setSoilFertility(std::vector<float> v) { this->m_soilFertility = std::move(v); }
-
     /// Per-tile volcanism tag.
     /// 0 = none, 1 = subduction arc volcano, 2 = hotspot volcano,
     /// 3 = LIP / flood basalt province, 4 = continental rift volcanic.
     [[nodiscard]] const std::vector<uint8_t>& volcanism() const { return this->m_volcanism; }
     void setVolcanism(std::vector<uint8_t> v) { this->m_volcanism = std::move(v); }
-
-    /// Per-tile seismic hazard. 0 = stable interior, 1 = moderate
-    /// (passive margin, intraplate), 2 = high (transform fault),
-    /// 3 = severe (convergent / subduction zone).
-    [[nodiscard]] const std::vector<uint8_t>& seismicHazard() const {
-        return this->m_seismicHazard;
-    }
-    void setSeismicHazard(std::vector<uint8_t> v) { this->m_seismicHazard = std::move(v); }
 
     /// Per-tile lake flag -- 1 if this water tile is a lake (positive
     /// generation: tectonic rift, endorheic, glacial, volcanic), 0 if
@@ -827,11 +813,6 @@ public:
     /// game code treats them as fishable water.
     [[nodiscard]] const std::vector<uint8_t>& lakeFlag() const { return this->m_lakeFlag; }
     void setLakeFlag(std::vector<uint8_t> v) { this->m_lakeFlag = std::move(v); }
-
-    /// Per-tile upwelling flag -- 1 if coastal water with active deep-
-    /// water upwelling (high fishery productivity), 2 if fjord.
-    [[nodiscard]] const std::vector<uint8_t>& upwelling() const { return this->m_upwelling; }
-    void setUpwelling(std::vector<uint8_t> v) { this->m_upwelling = std::move(v); }
 
     /// Per-tile cloud-cover proxy 0..1. Computed from moisture × temp;
     /// not used for any game effect, drives a visual overlay only.
@@ -889,11 +870,8 @@ private:
     std::vector<float> m_sedimentDepth;
     std::vector<uint8_t> m_rockType;
     std::vector<uint8_t> m_marginType;
-    std::vector<float> m_soilFertility;
     std::vector<uint8_t> m_volcanism;
-    std::vector<uint8_t> m_seismicHazard;
     std::vector<uint8_t> m_lakeFlag;
-    std::vector<uint8_t> m_upwelling;
     std::vector<float> m_cloudCover;
     std::vector<uint8_t> m_flowDir;
     std::vector<uint8_t> m_biomeSubtype;
