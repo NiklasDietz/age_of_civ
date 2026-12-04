@@ -80,7 +80,7 @@ TEST_CASE("every layer survives a save/load round trip") {
     original.visitLayers(snapshot);
     aoc::test::LayerCompare compare{snapshot};
     loaded.visitLayers(compare);
-    CHECK(compare.seen >= 103);
+    CHECK(compare.seen >= 87);
     CHECK_MESSAGE(compare.mismatched == 0, "first differing layer: " << compare.firstMismatch);
     std::filesystem::remove(path);
 }

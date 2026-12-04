@@ -85,7 +85,7 @@ std::string fingerprint(const aoc::map::HexGrid& g) {
     addBytes(g.volcanism());
     addBytes(g.marginType());
     addBytes(g.lakeFlag());
-    addBytes(g.koppen());
+    addBytes(g.aridityIndex());
     addBytes(g.biomeSubtype());
     addFloats(g.soilFertility());
     addFloats(g.sedimentDepth());
