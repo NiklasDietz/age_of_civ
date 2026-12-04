@@ -2449,13 +2449,15 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, config.axialTilt);
 
+        // Cloud cover is stored before runEcoAnalytics, which reads it for aridity.
+        grid.setCloudCover(std::move(cloudCover));
+
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
 
         grid.setBiomeSubtype(std::move(bSub));
         grid.setWildlife(std::move(wildlife));
 
-        grid.setCloudCover(std::move(cloudCover));
         grid.setFlowDir(std::move(flowDir));
 
         grid.setVolcanism(volcanism);
