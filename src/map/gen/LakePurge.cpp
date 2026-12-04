@@ -8,7 +8,10 @@
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/Lakes.hpp"
 
+#include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace aoc::map::gen {
@@ -18,11 +21,7 @@ void runLakePurge(HexGrid& grid, bool cylindricalTopology) {
     const int32_t height = grid.height();
     const bool cylSim    = cylindricalTopology;
 
-    // 2026-07-05: 60 -> 8. At Standard scale 60 tiles is ~3M km2 --
-    // Caspian-, Great-Lakes- and Baltic-scale inland waters were all
-    // converted to Plains, so no inland sea could ever exist. 8 fills
-    // only pond-scale artifacts and keeps playable inland seas.
-    constexpr int32_t MIN_LAKE_SIZE = 8; // tiles smaller than this fill in
+    // Shares MIN_LAKE_TILES with lake creation so no created lake is purged.
     std::vector<int32_t> lakeId(static_cast<std::size_t>(width * height), -1);
     std::vector<int32_t> lakeQueue;
     lakeQueue.reserve(static_cast<std::size_t>(width * height));
@@ -64,15 +63,18 @@ void runLakePurge(HexGrid& grid, bool cylindricalTopology) {
     // Fill in all water components that DON'T touch any map edge and are
     // smaller than the threshold. Uses Plains terrain as a sediment-deposited
     // filled basin.
+    std::vector<uint8_t> lakeFlag = grid.lakeFlag();
     for (int32_t i = 0; i < width * height; ++i) {
         const int32_t cid = lakeId[static_cast<std::size_t>(i)];
         if (cid < 0) { continue; }
         if (lakeTouchesEdge[static_cast<std::size_t>(cid)]) { continue; }
-        if (lakeSize[static_cast<std::size_t>(cid)] < MIN_LAKE_SIZE) {
+        if (lakeSize[static_cast<std::size_t>(cid)] < MIN_LAKE_TILES) {
             grid.setTerrain(i, TerrainType::Plains);
             grid.setElevation(i, 0);
+            if (!lakeFlag.empty()) { lakeFlag[static_cast<std::size_t>(i)] = 0u; }
         }
     }
+    grid.setLakeFlag(std::move(lakeFlag));
 }
 
 } // namespace aoc::map::gen

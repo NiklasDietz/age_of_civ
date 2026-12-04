@@ -2315,9 +2315,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             // 4 tiles is the smallest basin that is a basin rather than one pit
             // cell and its immediate neighbours.
             constexpr float LAKE_MIN_DEPTH_M      = 50.0f;
-            constexpr int32_t LAKE_MIN_TILES      = 4;
             const aoc::map::gen::LakeResult lakes = aoc::map::gen::findEndorheicLakes(
-                grid, elevationMap, waterThreshold, LAKE_MIN_DEPTH_M, LAKE_MIN_TILES);
+                grid, elevationMap, waterThreshold, LAKE_MIN_DEPTH_M, aoc::map::gen::MIN_LAKE_TILES);
             for (int32_t i = 0; i < width * height; ++i) {
                 if (lakes.lakeFlag[static_cast<std::size_t>(i)] == 0u) {
                     continue;
@@ -2359,7 +2358,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
                 std::fprintf(stderr, "\n[lakes] basins/tiles vs depth floor:");
                 for (const float floorM : {10.0f, 50.0f, 100.0f, 200.0f, 400.0f}) {
                     const aoc::map::gen::LakeResult r = aoc::map::gen::findEndorheicLakes(
-                        grid, elevationMap, waterThreshold, floorM, LAKE_MIN_TILES);
+                        grid, elevationMap, waterThreshold, floorM, aoc::map::gen::MIN_LAKE_TILES);
                     std::fprintf(stderr, "  %.0fm=%d/%d", static_cast<double>(floorM), r.lakeCount,
                                  r.floodedTiles);
                 }
