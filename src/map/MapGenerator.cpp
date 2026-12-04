@@ -2475,7 +2475,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         aoc::map::gen::runCliffCoast(grid, cylSim);
 
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
-        aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);
+        aoc::map::gen::runInsolationSlope(grid, config.axialTilt);
 
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);

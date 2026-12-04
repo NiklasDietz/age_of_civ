@@ -3842,14 +3842,6 @@ void Application::buildContinentCreatorControls(float screenW, float screenH) {
     addOverlayBtn("Cliff", aoc::render::GameRenderer::MapOverlay::Cliff);
     addOverlayBtn("Res", aoc::render::GameRenderer::MapOverlay::Resources);
     addOverlayBtn("Inso", aoc::render::GameRenderer::MapOverlay::Insolation);
-    addOverlayBtn("Asp", aoc::render::GameRenderer::MapOverlay::Aspect);
-    addOverlayBtn("Slope", aoc::render::GameRenderer::MapOverlay::Slope);
-    addOverlayBtn("Eco", aoc::render::GameRenderer::MapOverlay::Ecotone);
-    addOverlayBtn("PelP", aoc::render::GameRenderer::MapOverlay::PelagicProd);
-    addOverlayBtn("ShSed", aoc::render::GameRenderer::MapOverlay::ShelfSed);
-    addOverlayBtn("Rebnd", aoc::render::GameRenderer::MapOverlay::Rebound);
-    addOverlayBtn("SedD", aoc::render::GameRenderer::MapOverlay::SedDir);
-    addOverlayBtn("Cchg", aoc::render::GameRenderer::MapOverlay::CoastChg);
 
     // Generate -- rebuilds the world with current parameters. Apply
     // when the user is done tweaking values; deferred so each

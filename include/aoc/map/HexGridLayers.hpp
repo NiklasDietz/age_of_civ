@@ -66,14 +66,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("eventMarker", self.m_eventMarker);
     visitor("cliffCoast", self.m_cliffCoast);
     visitor("solarInsolation", self.m_solarInsolation);
-    visitor("topographicAspect", self.m_topographicAspect);
-    visitor("slopeAngle", self.m_slopeAngle);
-    visitor("ecotone", self.m_ecotone);
-    visitor("pelagicProductivity", self.m_pelagicProductivity);
-    visitor("shelfSedimentThickness", self.m_shelfSedimentThickness);
-    visitor("glacialRebound", self.m_glacialRebound);
-    visitor("sedimentTransportDir", self.m_sedimentTransportDir);
-    visitor("coastalChange", self.m_coastalChange);
     visitor("aridityIndex", self.m_aridityIndex);
     visitor("greenhouseCrop", self.m_greenhouseCrop);
     visitor("antiquitySite", self.m_antiquitySite);

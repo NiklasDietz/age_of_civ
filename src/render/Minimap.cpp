@@ -255,14 +255,6 @@ void Minimap::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map:
                 }
                 break;
             }
-            case aoc::render::GameRenderer::MapOverlay::PelagicProd: {
-                const auto& p = grid.pelagicProductivity();
-                if (!p.empty() && si < p.size() && p[si] > 0) {
-                    const float v = static_cast<float>(p[si]) / 255.0f;
-                    setRGB(0.20f * (1.0f - v), 0.30f + 0.65f * v, 0.10f * (1.0f - v));
-                }
-                break;
-            }
             case aoc::render::GameRenderer::MapOverlay::Cliff: {
                 const auto& c = grid.cliffCoastAll();
                 if (!c.empty() && si < c.size() && c[si] != 0) {

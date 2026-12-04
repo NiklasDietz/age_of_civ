@@ -161,14 +161,6 @@ public:
         Cliff,          ///< Cliff coast (hard rock / fjord / headland / ice)
         Resources,      ///< Color-tint per resource group for placement audit
         Insolation,     ///< Annual mean solar insolation per tile
-        Aspect,         ///< Topographic aspect (slope direction)
-        Slope,          ///< Slope angle 0-255
-        Ecotone,        ///< Biome boundary tiles
-        PelagicProd,    ///< Pelagic primary productivity
-        ShelfSed,       ///< Continental shelf sediment thickness
-        Rebound,        ///< Glacial isostatic rebound rate
-        SedDir,         ///< Sediment transport direction
-        CoastChg,       ///< Coastal accretion / erosion
     };
     MapOverlay overlayMode = MapOverlay::None;
 
