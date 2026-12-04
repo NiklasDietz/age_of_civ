@@ -720,9 +720,6 @@ public:
     void setPlateMergesAbsorbed(std::vector<int32_t> v) {
         this->m_plateMergesAbsorbed = std::move(v);
     }
-    /// Per-plate polar-cap flag.
-    [[nodiscard]] const std::vector<uint8_t>& plateIsPolar() const { return this->m_plateIsPolar; }
-    void setPlateIsPolar(std::vector<uint8_t> v) { this->m_plateIsPolar = std::move(v); }
 
     /// Snapshot of the authoritative `SphereField::surfaceElevationM`
     /// raster (720 lon * 360 lat, row-major, latitude is the slow axis)
@@ -788,17 +785,6 @@ public:
     [[nodiscard]] const std::vector<float>& crustAgeTile() const { return this->m_crustAgeTile; }
     void setCrustAgeTile(std::vector<float> v) { this->m_crustAgeTile = std::move(v); }
 
-    /// 2026-05-04: per-tile geomagnetic polarity (+1 normal, -1 reversed).
-    /// Derived from crust formation age + the ~0.5 My geomagnetic
-    /// reversal cycle. Drives optional magnetic-stripe overlay
-    /// matching real-Earth seafloor anomaly maps -- the alternating
-    /// linear bands parallel to mid-ocean ridges that record plate
-    /// motion history.
-    [[nodiscard]] const std::vector<int8_t>& magneticPolarity() const {
-        return this->m_magneticPolarity;
-    }
-    void setMagneticPolarity(std::vector<int8_t> v) { this->m_magneticPolarity = std::move(v); }
-
     /// Per-tile sediment depth in normalised orogeny units. Built up by
     /// erosion of nearby mountains (mass conservation: eroded mass goes
     /// here). Foreland basins, alluvial plains, abyssal fans are all
@@ -837,11 +823,6 @@ public:
         return this->m_seismicHazard;
     }
     void setSeismicHazard(std::vector<uint8_t> v) { this->m_seismicHazard = std::move(v); }
-
-    /// Per-tile permafrost flag. 1 = perma-frozen ground (cold soil
-    /// limits agriculture, rare during summer thaw).
-    [[nodiscard]] const std::vector<uint8_t>& permafrost() const { return this->m_permafrost; }
-    void setPermafrost(std::vector<uint8_t> v) { this->m_permafrost = std::move(v); }
 
     /// Per-tile lake flag -- 1 if this water tile is a lake (positive
     /// generation: tectonic rift, endorheic, glacial, volcanic), 0 if
@@ -1191,21 +1172,18 @@ private:
     std::vector<float> m_plateLandFrac;
     std::vector<float> m_plateCrustAge;
     std::vector<int32_t> m_plateMergesAbsorbed;
-    std::vector<uint8_t> m_plateIsPolar;
     /// SphereField surfaceElevationM snapshot (720 x 360, row-major).
     std::vector<float> m_sphereFieldElevationSnapshot;
     /// Latitude (deg, north positive) at the centre of each grid row,
     /// derived from the active projection. Empty on grids built without one.
     std::vector<float> m_rowLatitudeDeg;
     std::vector<float> m_crustAgeTile;
-    std::vector<int8_t> m_magneticPolarity;
     std::vector<float> m_sedimentDepth;
     std::vector<uint8_t> m_rockType;
     std::vector<uint8_t> m_marginType;
     std::vector<float> m_soilFertility;
     std::vector<uint8_t> m_volcanism;
     std::vector<uint8_t> m_seismicHazard;
-    std::vector<uint8_t> m_permafrost;
     std::vector<uint8_t> m_lakeFlag;
     std::vector<uint8_t> m_upwelling;
     std::vector<uint8_t> m_isolatedRealm;

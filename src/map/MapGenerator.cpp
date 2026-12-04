@@ -2271,7 +2271,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // cell share of the plate's raster footprint; crustAge = mean
         // crustAgeMy of its cells; mergesAbsorbed = docking history;
         // motions = Euler tangent velocity at the centroid (renderer
-        // arrows); isPolar = |centroid lat| > 66.
+        // arrows).
         std::vector<std::pair<float, float>> motions;
         std::vector<std::pair<float, float>> centers;
         std::vector<float> landFracs = rasterLandFracs;
@@ -2279,11 +2279,9 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         landFracs.resize(plates.size(), 0.0f);
         crustAges.resize(plates.size(), 0.0f);
         std::vector<int32_t> mergesAbsorbed;
-        std::vector<uint8_t> isPolar;
         motions.reserve(plates.size());
         centers.reserve(plates.size());
         mergesAbsorbed.reserve(plates.size());
-        isPolar.reserve(plates.size());
         for (const aoc::map::gen::Plate& p : plates) {
             const aoc::map::gen::TangentVelocity v = aoc::map::gen::eulerVelocityAt(
                 aoc::map::gen::LatLon{p.latDeg, p.lonDeg},
@@ -2291,14 +2289,12 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             motions.emplace_back(v.east, v.north);
             centers.emplace_back(p.cx, p.cy);
             mergesAbsorbed.push_back(p.mergesAbsorbed);
-            isPolar.push_back(std::fabs(p.latDeg) > 66.0f ? 1u : 0u);
         }
         grid.setPlateMotions(std::move(motions));
         grid.setPlateCenters(std::move(centers));
         grid.setPlateLandFrac(std::move(landFracs));
         grid.setPlateCrustAge(std::move(crustAges));
         grid.setPlateMergesAbsorbed(std::move(mergesAbsorbed));
-        grid.setPlateIsPolar(std::move(isPolar));
 
         // 2026-05-03: POST-SIM GEOLOGICAL PASSES extracted to gen/PostSim.cpp.
         {
@@ -2635,7 +2631,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setSoilFertility(soilFert);
         grid.setVolcanism(volcanism);
         grid.setSeismicHazard(hazard);
-        grid.setPermafrost(permafrost);
         grid.setLakeFlag(lakeFlag);
         grid.setUpwelling(upwelling);
     }

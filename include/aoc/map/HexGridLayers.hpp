@@ -35,18 +35,15 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("plateLandFrac", self.m_plateLandFrac);
     visitor("plateCrustAge", self.m_plateCrustAge);
     visitor("plateMergesAbsorbed", self.m_plateMergesAbsorbed);
-    visitor("plateIsPolar", self.m_plateIsPolar);
     visitor("sphereFieldElevationSnapshot", self.m_sphereFieldElevationSnapshot);
     visitor("rowLatitudeDeg", self.m_rowLatitudeDeg);
     visitor("crustAgeTile", self.m_crustAgeTile);
-    visitor("magneticPolarity", self.m_magneticPolarity);
     visitor("sedimentDepth", self.m_sedimentDepth);
     visitor("rockType", self.m_rockType);
     visitor("marginType", self.m_marginType);
     visitor("soilFertility", self.m_soilFertility);
     visitor("volcanism", self.m_volcanism);
     visitor("seismicHazard", self.m_seismicHazard);
-    visitor("permafrost", self.m_permafrost);
     visitor("lakeFlag", self.m_lakeFlag);
     visitor("upwelling", self.m_upwelling);
     visitor("isolatedRealm", self.m_isolatedRealm);
