@@ -21,13 +21,8 @@
 #include "aoc/map/gen/Thresholds.hpp"
 #include "aoc/map/gen/AtmosphereOcean.hpp"
 #include "aoc/map/gen/BiomeSubtypes.hpp"
-#include "aoc/map/gen/KoppenStructures.hpp"
-#include "aoc/map/gen/Lithology.hpp"
 #include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
-#include "aoc/map/gen/StreamRiparian.hpp"
-#include "aoc/map/gen/NppCarryingCapacity.hpp"
-#include "aoc/map/gen/DrainageLivestock.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/map/gen/Plate.hpp"
@@ -2276,7 +2271,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // cell share of the plate's raster footprint; crustAge = mean
         // crustAgeMy of its cells; mergesAbsorbed = docking history;
         // motions = Euler tangent velocity at the centroid (renderer
-        // arrows); isPolar = |centroid lat| > 66.
+        // arrows).
         std::vector<std::pair<float, float>> motions;
         std::vector<std::pair<float, float>> centers;
         std::vector<float> landFracs = rasterLandFracs;
@@ -2284,11 +2279,9 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         landFracs.resize(plates.size(), 0.0f);
         crustAges.resize(plates.size(), 0.0f);
         std::vector<int32_t> mergesAbsorbed;
-        std::vector<uint8_t> isPolar;
         motions.reserve(plates.size());
         centers.reserve(plates.size());
         mergesAbsorbed.reserve(plates.size());
-        isPolar.reserve(plates.size());
         for (const aoc::map::gen::Plate& p : plates) {
             const aoc::map::gen::TangentVelocity v = aoc::map::gen::eulerVelocityAt(
                 aoc::map::gen::LatLon{p.latDeg, p.lonDeg},
@@ -2296,14 +2289,12 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             motions.emplace_back(v.east, v.north);
             centers.emplace_back(p.cx, p.cy);
             mergesAbsorbed.push_back(p.mergesAbsorbed);
-            isPolar.push_back(std::fabs(p.latDeg) > 66.0f ? 1u : 0u);
         }
         grid.setPlateMotions(std::move(motions));
         grid.setPlateCenters(std::move(centers));
         grid.setPlateLandFrac(std::move(landFracs));
         grid.setPlateCrustAge(std::move(crustAges));
         grid.setPlateMergesAbsorbed(std::move(mergesAbsorbed));
-        grid.setPlateIsPolar(std::move(isPolar));
 
         // 2026-05-03: POST-SIM GEOLOGICAL PASSES extracted to gen/PostSim.cpp.
         {
@@ -2375,11 +2366,11 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // LAKES. Every closed depression fills to its spill point; what is left
         // under water is a lake. See gen/Lakes.cpp -- until 2026-07-27 the only
         // writer of `lakeFlag` was an unreachable branch, so every world had
-        // zero lakes and the five passes below that read the flag did nothing.
+        // zero lakes and every pass below that read the flag did nothing.
         //
         // Must run AFTER runEarthSystemPasses, which assign()s lakeFlag to zero,
         // and BEFORE runLandBridges / runAtmosphereOcean / runCoastalLandforms /
-        // runDrainageLivestock / the BiomeSubtypes input, which consume it.
+        // the BiomeSubtypes input, which consume it.
         {
             // Depth floor, chosen from the measured depression depths
             // (AOC_DUMP_LAKES, seeds 42/7/100/200/777): p50 is 26-48 m, p90
@@ -2540,46 +2531,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         aoc::map::gen::runWetlandSubtype(grid);
         aoc::map::gen::runCoralReef(grid, bSub);
 
-        // 2026-05-03: SESSION 9 compute body extracted to gen/Session9.cpp.
-        aoc::map::gen::KoppenStructuresOutputs s9out;
-        aoc::map::gen::runKoppenStructures(grid, cylSim, orogeny, lakeFlag, sediment, eventMrk,
-                                           s9out);
-        std::vector<uint8_t>& kop    = s9out.kop;
-        std::vector<uint8_t>& mtnS   = s9out.mtnS;
-        std::vector<uint8_t>& oreG   = s9out.oreG;
-        std::vector<uint8_t>& strait = s9out.strait;
-        std::vector<uint8_t>& harbor = s9out.harbor;
-        std::vector<uint8_t>& chanP  = s9out.chanP;
-        std::vector<uint8_t>& vegD   = s9out.vegD;
-        std::vector<uint8_t>& coast  = s9out.coast;
-        std::vector<uint8_t>& subV   = s9out.subV;
-        std::vector<uint8_t>& volP   = s9out.volP;
-        std::vector<uint8_t>& karstS = s9out.karstS;
-        std::vector<uint8_t>& desS   = s9out.desS;
-        std::vector<uint8_t>& massW  = s9out.massW;
-        std::vector<uint8_t>& namedW = s9out.namedW;
-        std::vector<uint8_t>& forA   = s9out.forA;
-        std::vector<uint8_t>& soilM  = s9out.soilM;
-
-        // 2026-05-03: SESSION 10 compute body extracted to gen/Session10.cpp.
-        // Outputs are passed back via LithologyOutputs struct; setter calls
-        // remain inline below to preserve the original setter ORDER (other
-        // sessions may read these via grid getters).
-        aoc::map::gen::LithologyOutputs s10out;
-        aoc::map::gen::runLithology(grid, cylSim, permafrost, s10out);
-        std::vector<uint8_t>& litho    = s10out.litho;
-        std::vector<uint8_t>& bedrock  = s10out.bedrock;
-        std::vector<uint8_t>& sOrder   = s10out.sOrder;
-        std::vector<uint8_t>& crustTh  = s10out.crustTh;
-        std::vector<uint8_t>& geoGrad  = s10out.geoGrad;
-        std::vector<uint8_t>& albedo   = s10out.albedo;
-        std::vector<uint8_t>& vegType  = s10out.vegType;
-        std::vector<uint8_t>& atmRiv   = s10out.atmRiv;
-        std::vector<uint8_t>& cycBasin = s10out.cycBasin;
-        std::vector<uint8_t>& sst      = s10out.sst;
-        std::vector<uint8_t>& iceShelf = s10out.iceShelf;
-        std::vector<uint8_t>& permaD   = s10out.permaD;
-
         // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
         aoc::map::gen::runCliffCoast(grid, cylSim);
 
@@ -2589,63 +2540,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);
 
-        // PRODUCER BEFORE CONSUMER. runStreamRiparian's metamorphic-facies rule
-        // reads grid.crustalThickness() and grid.geothermalGradient(), which used
-        // to be published in the batch of set* calls ~15 lines BELOW it. Both
-        // getters are size-checked, so the read silently fell back to G=50 /
-        // T=100 and the facies classification never saw a real value -- and on a
-        // second generate into the same HexGrid it saw the PREVIOUS map's values
-        // instead, which is what made the Continent Creator non-reproducible.
-        //
-        // These two are published here, immediately before their only consumer,
-        // rather than moved into the batch below. The batch is positional
-        // ordering used as a contract, which is exactly how this bug happened;
-        // the plan's Phase 1 replaces it with typed MapGenContext dataflow so the
-        // compiler checks it.
-        grid.setCrustalThickness(std::move(crustTh));
-        grid.setGeothermalGradient(std::move(geoGrad));
-
-        // 2026-05-03: SESSION 14 extracted to gen/Session14.cpp.
-        aoc::map::gen::runStreamRiparian(grid, cylSim, soilFert, orogeny);
-
-        // 2026-05-03: SESSION 15 extracted to gen/Session15.cpp.
-        aoc::map::gen::runNppCarryingCapacity(grid, cylSim, soilFert);
-
-        // 2026-05-03: SESSION 16 extracted to gen/Session16.cpp.
-        aoc::map::gen::runDrainageLivestock(grid, cylSim, soilFert, sediment, lakeFlag);
-
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
-
-        grid.setLithology(std::move(litho));
-        grid.setBedrockLithology(std::move(bedrock));
-        grid.setSoilOrder(std::move(sOrder));
-        // crustalThickness and geothermalGradient are published above, before
-        // runStreamRiparian, which is their only consumer inside this block.
-        grid.setAlbedo(std::move(albedo));
-        grid.setVegetationType(std::move(vegType));
-        grid.setAtmosphericRiver(std::move(atmRiv));
-        grid.setCycloneBasin(std::move(cycBasin));
-        grid.setSeaSurfaceTemp(std::move(sst));
-        grid.setIceShelfZone(std::move(iceShelf));
-        grid.setPermafrostDepth(std::move(permaD));
-
-        grid.setKoppen(std::move(kop));
-        grid.setMountainStructure(std::move(mtnS));
-        grid.setOreGrade(std::move(oreG));
-        grid.setStrait(std::move(strait));
-        grid.setHarborScore(std::move(harbor));
-        grid.setChannelPattern(std::move(chanP));
-        grid.setVegetationDensity(std::move(vegD));
-        grid.setCoastalFeature(std::move(coast));
-        grid.setSubmarineVent(std::move(subV));
-        grid.setVolcanicProfile(std::move(volP));
-        grid.setKarstSubtype(std::move(karstS));
-        grid.setDesertSubtype(std::move(desS));
-        grid.setMassWasting(std::move(massW));
-        grid.setNamedWind(std::move(namedW));
-        grid.setForestAgeClass(std::move(forA));
-        grid.setSoilMoistureRegime(std::move(soilM));
 
         // ---- CORAL REEF TIER CLASSIFICATION ----
         // Categorize each Reef-feature tile:
@@ -2735,7 +2631,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setSoilFertility(soilFert);
         grid.setVolcanism(volcanism);
         grid.setSeismicHazard(hazard);
-        grid.setPermafrost(permafrost);
         grid.setLakeFlag(lakeFlag);
         grid.setUpwelling(upwelling);
     }

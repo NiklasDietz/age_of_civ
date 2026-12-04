@@ -129,12 +129,7 @@ template <class T> T readElement(ReadBuffer& in) {
     }
 }
 
-std::string indexedName(std::string_view name, std::size_t index) {
-    return std::string(name) + "[" + std::to_string(index) + "]";
-}
-
-/// visitLayers() visitor: appends one record per layer (array layers as one
-/// record per slice, "name[i]").
+/// visitLayers() visitor: appends one record per layer.
 struct LayerWriter {
     WriteBuffer& out;
     bool gameLayersOnly;
@@ -158,16 +153,6 @@ struct LayerWriter {
         this->m_tally.push_back({std::string(name), lb});
         this->m_totalBytes += lb;
         ++this->layerCount;
-    }
-
-    template <class T, std::size_t N>
-    void operator()(std::string_view name, const std::array<std::vector<T>, N>& slices) {
-        if (this->gameLayersOnly && !isGameGridLayer(name)) {
-            return;
-        }
-        for (std::size_t i = 0; i < N; ++i) {
-            (*this)(indexedName(name, i), slices[i]);
-        }
     }
 
     void operator()(std::string_view name, const std::unordered_map<int32_t, uint16_t>& sparse) {
@@ -196,10 +181,10 @@ using LayerReader = std::function<bool(ReadBuffer&, LayerKind, uint32_t)>;
 
 /// Vector layers sized by something other than the tile count: per plate, per
 /// hotspot, per row, and the fixed-size sphere raster.
-constexpr std::array<std::string_view, 9> NON_TILE_LAYERS = {
+constexpr std::array<std::string_view, 8> NON_TILE_LAYERS = {
     "hotspots",       "plateMotion",  "plateCenter",
     "plateLandFrac",  "plateCrustAge", "plateMergesAbsorbed",
-    "plateIsPolar",   "sphereFieldElevationSnapshot", "rowLatitudeDeg",
+    "sphereFieldElevationSnapshot", "rowLatitudeDeg",
 };
 
 /// visitLayers() visitor: one LayerReader per layer name, bound to the grid
@@ -227,13 +212,6 @@ struct LayerBinder {
                                   }
                                   return true;
                               });
-    }
-
-    template <class T, std::size_t N>
-    void operator()(std::string_view name, std::array<std::vector<T>, N>& slices) {
-        for (std::size_t i = 0; i < N; ++i) {
-            (*this)(indexedName(name, i), slices[i]);
-        }
     }
 
     void operator()(std::string_view name, std::unordered_map<int32_t, uint16_t>& sparse) {

@@ -284,13 +284,8 @@ set(AOC_LIB_SOURCES
     src/map/gen/PostSim.cpp
     src/map/gen/AtmosphereOcean.cpp
     src/map/gen/BiomeSubtypes.cpp
-    src/map/gen/KoppenStructures.cpp
-    src/map/gen/Lithology.cpp
     src/map/gen/CoastalLandforms.cpp
     src/map/gen/InsolationSlope.cpp
-    src/map/gen/StreamRiparian.cpp
-    src/map/gen/NppCarryingCapacity.cpp
-    src/map/gen/DrainageLivestock.cpp
     src/map/gen/EcoAnalytics.cpp
     src/map/gen/Lakes.cpp
     src/map/gen/Relief.cpp

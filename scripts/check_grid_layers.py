@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Keep HexGrid::visitLayers() in step with HexGrid's container members.
 
-Check mode (default): every std::vector / std::array<std::vector, N> /
-std::unordered_map member of HexGrid must be visited exactly once in
-HexGridLayers.hpp, and nothing else may be. Exits 1 with the difference.
+Check mode (default): every std::vector / std::unordered_map member of
+HexGrid must be visited exactly once in HexGridLayers.hpp, and nothing
+else may be. Exits 1 with the difference.
 
     python3 scripts/check_grid_layers.py include/aoc/map/HexGrid.hpp \
         include/aoc/map/HexGridLayers.hpp
@@ -13,7 +13,7 @@ HexGridLayers.hpp, and nothing else may be. Exits 1 with the difference.
 import re
 import sys
 
-CONTAINER = r'(?:std::vector<[^;]*?>|std::array<std::vector<[^;]*?>,\s*\d+>|std::unordered_map<[^;]*?>)'
+CONTAINER = r'(?:std::vector<[^;]*?>|std::unordered_map<[^;]*?>)'
 DECL_AT_END = re.compile(CONTAINER + r'\s+(m_\w+)\s*$')
 VISIT = re.compile(r'visitor\("(\w+)",\s*self\.m_(\w+)\)')
 

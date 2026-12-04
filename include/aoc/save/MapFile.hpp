@@ -5,16 +5,16 @@
  * @brief Standalone full-fidelity map file: every HexGrid layer, by name.
  *
  * The in-save MapGrid section keeps six layers per tile; the generator
- * produces about 170. This format walks HexGrid::visitLayers(), so a map
+ * produces the rest. This format walks HexGrid::visitLayers(), so a map
  * loaded from it plays exactly like the freshly generated one (headless
  * `--map-cache`). Layers are matched by name: a newer file's unknown layers
  * are skipped, an older file's missing layers stay in their fresh state.
  *
  * The game save (SectionId::MapLayers, v12) writes the same block restricted
  * to isGameGridLayer(): the 16 layers HexGrid::initialize() sizes, which is
- * all the simulation ever reads back. The other ~170 layers are worldgen
- * products (about 15 MB on a 400x200 map, 1 MB of it the fixed-size sphere
- * snapshot); they stay in the map file only.
+ * all the simulation ever reads back. The other layers are worldgen
+ * products (1 MB of them the fixed-size sphere snapshot); they stay in the
+ * map file only.
  */
 
 #include "aoc/core/ErrorCodes.hpp"
