@@ -28,8 +28,9 @@ Usage:
     python3 tools/mapgen_render.py MAP.csv --panel plates
 
 The CSV is the `aoc_mapgen --format csv` dump and must carry the PlateId
-and RiverEdgeMask columns. Odd rows are shifted half a tile to honour the hex offset layout, so
-diagonal features do not read as staircases that are not there.
+and RiverEdgeMask columns. Odd rows are shifted half a tile to honour the hex
+offset layout, so diagonal features do not read as staircases that are not
+there.
 """
 
 from __future__ import annotations
@@ -231,15 +232,19 @@ def hillshade(raster):
     for lat in range(lat_n):
         lat_deg = -90.0 + (lat + 0.5) * RASTER_CELL_DEG
         dx_m = cell_m * max(math.cos(math.radians(lat_deg)), MIN_COS_LAT)
-        south = raster[max(lat - 1, 0) * lon_n:][:lon_n]
-        north = raster[min(lat + 1, lat_n - 1) * lon_n:][:lon_n]
-        here = raster[lat * lon_n:][:lon_n]
+        south_start = max(lat - 1, 0) * lon_n
+        north_start = min(lat + 1, lat_n - 1) * lon_n
+        south = raster[south_start:south_start + lon_n]
+        north = raster[north_start:north_start + lon_n]
+        here = raster[lat * lon_n:(lat + 1) * lon_n]
         for lon in range(lon_n):
             dzdx = (here[(lon + 1) % lon_n] - here[lon - 1]) / (2 * dx_m)
             dzdy = (north[lon] - south[lon]) / (2 * cell_m)
             dzdx, dzdy = dzdx * VERTICAL_EXAGGERATION, dzdy * VERTICAL_EXAGGERATION
             slope = math.atan(math.hypot(dzdx, dzdy))
-            aspect = math.atan2(dzdy, -dzdx)
+            # Compass bearings (clockwise from north); dzdy grows northward, so the
+            # downslope direction in (east, north) is (-dzdx, -dzdy).
+            aspect = math.atan2(-dzdx, -dzdy)
             light = (math.cos(zenith) * math.cos(slope) +
                      math.sin(zenith) * math.sin(slope) * math.cos(azimuth - aspect))
             base = LAND_BASE_RGB if here[lon] >= 0.0 else WATER_BASE_RGB
