@@ -50,8 +50,7 @@ void runPostSimPasses(MapGenContext& context) {
     // SphereField::crustAgeMy available, and the zero-fill silently killed every
     // downstream `age > N` test -- the Archean-craton resource suite, bauxite
     // laterite, IOCG uranium, magmatic Ni-Cu, cobalt, helium, PGM, dolomite,
-    // alluvial gold, MVT Pb-Zn, plus bedrock lithology and the magnetic-anomaly
-    // stripes.
+    // alluvial gold, MVT Pb-Zn, plus the magnetic-anomaly stripes.
     //
     // 2026-07-27: the live field was measured before wiring it (AOC_DUMP_OROGENY
     // prints the distribution). On CONTINENTAL land, seeds 42/7/100 at 3 Gy:

@@ -94,18 +94,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("namedWind", self.m_namedWind);
     visitor("forestAgeClass", self.m_forestAgeClass);
     visitor("soilMoistureRegime", self.m_soilMoistureRegime);
-    visitor("lithology", self.m_lithology);
-    visitor("soilOrder", self.m_soilOrder);
-    visitor("crustalThickness", self.m_crustalThickness);
-    visitor("geothermalGradient", self.m_geothermalGradient);
-    visitor("albedo", self.m_albedo);
-    visitor("vegetationType", self.m_vegetationType);
-    visitor("atmosphericRiver", self.m_atmosphericRiver);
-    visitor("cycloneBasin", self.m_cycloneBasin);
-    visitor("seaSurfaceTemp", self.m_seaSurfaceTemp);
-    visitor("iceShelfZone", self.m_iceShelfZone);
-    visitor("bedrockLithology", self.m_bedrockLithology);
-    visitor("permafrostDepth", self.m_permafrostDepth);
     visitor("cliffCoast", self.m_cliffCoast);
     visitor("coastalLandform", self.m_coastalLandform);
     visitor("riverRegime", self.m_riverRegime);

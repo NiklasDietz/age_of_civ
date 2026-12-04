@@ -22,7 +22,6 @@
 #include "aoc/map/gen/AtmosphereOcean.hpp"
 #include "aoc/map/gen/BiomeSubtypes.hpp"
 #include "aoc/map/gen/KoppenStructures.hpp"
-#include "aoc/map/gen/Lithology.hpp"
 #include "aoc/map/gen/CoastalLandforms.hpp"
 #include "aoc/map/gen/InsolationSlope.hpp"
 #include "aoc/map/gen/EcoAnalytics.hpp"
@@ -2558,25 +2557,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         std::vector<uint8_t>& forA   = s9out.forA;
         std::vector<uint8_t>& soilM  = s9out.soilM;
 
-        // 2026-05-03: SESSION 10 compute body extracted to gen/Session10.cpp.
-        // Outputs are passed back via LithologyOutputs struct; setter calls
-        // remain inline below to preserve the original setter ORDER (other
-        // sessions may read these via grid getters).
-        aoc::map::gen::LithologyOutputs s10out;
-        aoc::map::gen::runLithology(grid, cylSim, permafrost, s10out);
-        std::vector<uint8_t>& litho    = s10out.litho;
-        std::vector<uint8_t>& bedrock  = s10out.bedrock;
-        std::vector<uint8_t>& sOrder   = s10out.sOrder;
-        std::vector<uint8_t>& crustTh  = s10out.crustTh;
-        std::vector<uint8_t>& geoGrad  = s10out.geoGrad;
-        std::vector<uint8_t>& albedo   = s10out.albedo;
-        std::vector<uint8_t>& vegType  = s10out.vegType;
-        std::vector<uint8_t>& atmRiv   = s10out.atmRiv;
-        std::vector<uint8_t>& cycBasin = s10out.cycBasin;
-        std::vector<uint8_t>& sst      = s10out.sst;
-        std::vector<uint8_t>& iceShelf = s10out.iceShelf;
-        std::vector<uint8_t>& permaD   = s10out.permaD;
-
         // 2026-05-03: cliff-coast classification extracted to gen/CliffCoast.cpp.
         aoc::map::gen::runCliffCoast(grid, cylSim);
 
@@ -2586,22 +2566,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 13 extracted to gen/Session13.cpp.
         aoc::map::gen::runInsolationSlope(grid, cylSim, config.axialTilt);
 
-        grid.setCrustalThickness(std::move(crustTh));
-        grid.setGeothermalGradient(std::move(geoGrad));
-
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
-
-        grid.setLithology(std::move(litho));
-        grid.setBedrockLithology(std::move(bedrock));
-        grid.setSoilOrder(std::move(sOrder));
-        grid.setAlbedo(std::move(albedo));
-        grid.setVegetationType(std::move(vegType));
-        grid.setAtmosphericRiver(std::move(atmRiv));
-        grid.setCycloneBasin(std::move(cycBasin));
-        grid.setSeaSurfaceTemp(std::move(sst));
-        grid.setIceShelfZone(std::move(iceShelf));
-        grid.setPermafrostDepth(std::move(permaD));
 
         grid.setKoppen(std::move(kop));
         grid.setMountainStructure(std::move(mtnS));

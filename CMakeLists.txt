@@ -285,7 +285,6 @@ set(AOC_LIB_SOURCES
     src/map/gen/AtmosphereOcean.cpp
     src/map/gen/BiomeSubtypes.cpp
     src/map/gen/KoppenStructures.cpp
-    src/map/gen/Lithology.cpp
     src/map/gen/CoastalLandforms.cpp
     src/map/gen/InsolationSlope.cpp
     src/map/gen/EcoAnalytics.cpp

@@ -1148,99 +1148,6 @@ public:
         this->m_soilMoistureRegime = std::move(v);
     }
 
-    /// Per-tile specific lithology (rock type fine-grained).
-    /// 0 unset, 1 granite, 2 gabbro, 3 basalt, 4 rhyolite, 5 andesite,
-    /// 6 peridotite, 7 sandstone, 8 shale, 9 limestone, 10 dolostone,
-    /// 11 chert, 12 conglomerate, 13 schist, 14 gneiss, 15 quartzite,
-    /// 16 marble, 17 slate, 18 amphibolite, 19 serpentinite,
-    /// 20 evaporite, 21 coal-bearing, 22 chalk, 23 ignimbrite tuff.
-    [[nodiscard]] const std::vector<uint8_t>& lithology() const { return this->m_lithology; }
-    void setLithology(std::vector<uint8_t> v) { this->m_lithology = std::move(v); }
-
-    /// Per-tile USDA soil order (12 orders + alpine + bare).
-    /// 0 unset, 1 entisol, 2 inceptisol, 3 mollisol (chernozem),
-    /// 4 oxisol, 5 ultisol, 6 alfisol, 7 spodosol (podzol),
-    /// 8 aridisol, 9 vertisol, 10 andisol (volcanic), 11 histosol
-    /// (peat), 12 gelisol (permafrost), 13 alpine bare rock,
-    /// 14 anthrosol.
-    [[nodiscard]] const std::vector<uint8_t>& soilOrder() const { return this->m_soilOrder; }
-    void setSoilOrder(std::vector<uint8_t> v) { this->m_soilOrder = std::move(v); }
-
-    /// Per-tile crustal thickness 0-255 (= 0-100 km depth).
-    /// Continental ~30-70 km, oceanic ~5-10 km, orogenic root ~70+.
-    [[nodiscard]] const std::vector<uint8_t>& crustalThickness() const {
-        return this->m_crustalThickness;
-    }
-    void setCrustalThickness(std::vector<uint8_t> v) { this->m_crustalThickness = std::move(v); }
-
-    /// Per-tile geothermal heat-flux gradient 0-255 (mW/m² scaled).
-    /// Volcanic / arc / hotspot high; cratonic low; oceanic mid.
-    [[nodiscard]] const std::vector<uint8_t>& geothermalGradient() const {
-        return this->m_geothermalGradient;
-    }
-    void setGeothermalGradient(std::vector<uint8_t> v) {
-        this->m_geothermalGradient = std::move(v);
-    }
-
-    /// Per-tile albedo 0-255 (= 0.00-0.95 reflectivity).
-    /// Snow/ice ~0.85, desert ~0.40, forest ~0.10, ocean ~0.07.
-    [[nodiscard]] const std::vector<uint8_t>& albedo() const { return this->m_albedo; }
-    void setAlbedo(std::vector<uint8_t> v) { this->m_albedo = std::move(v); }
-
-    /// Per-tile vegetation type.
-    /// 0 none/grass, 1 deciduous broadleaf, 2 evergreen broadleaf
-    /// (tropical), 3 evergreen needleleaf (boreal), 4 deciduous
-    /// needleleaf (larch), 5 mixed forest, 6 savanna, 7 shrubland,
-    /// 8 mangrove forest.
-    [[nodiscard]] const std::vector<uint8_t>& vegetationType() const {
-        return this->m_vegetationType;
-    }
-    void setVegetationType(std::vector<uint8_t> v) { this->m_vegetationType = std::move(v); }
-
-    /// Per-tile atmospheric-river-band flag -- 1 if mid-latitude tile
-    /// in a concentrated moisture-transport corridor.
-    [[nodiscard]] const std::vector<uint8_t>& atmosphericRiver() const {
-        return this->m_atmosphericRiver;
-    }
-    void setAtmosphericRiver(std::vector<uint8_t> v) { this->m_atmosphericRiver = std::move(v); }
-
-    /// Per-tile tropical cyclone basin classification.
-    /// 0 none, 1 N Atlantic, 2 NE Pacific, 3 NW Pacific, 4 N Indian,
-    /// 5 SW Indian, 6 SE Indian/Australian, 7 S Pacific.
-    [[nodiscard]] const std::vector<uint8_t>& cycloneBasin() const { return this->m_cycloneBasin; }
-    void setCycloneBasin(std::vector<uint8_t> v) { this->m_cycloneBasin = std::move(v); }
-
-    /// Per-tile sea surface temperature 0-255 (= -2 to +32 °C).
-    /// Used for fishery suitability + cyclone formation potential +
-    /// climate dynamics.
-    [[nodiscard]] const std::vector<uint8_t>& seaSurfaceTemp() const {
-        return this->m_seaSurfaceTemp;
-    }
-    void setSeaSurfaceTemp(std::vector<uint8_t> v) { this->m_seaSurfaceTemp = std::move(v); }
-
-    /// Per-tile shelf-ice / iceberg-source flag.
-    /// 0 none, 1 ice shelf (floating extension of continental ice),
-    /// 2 iceberg-spawning zone (calving margin), 3 fast ice (frozen
-    /// to coast).
-    [[nodiscard]] const std::vector<uint8_t>& iceShelfZone() const { return this->m_iceShelfZone; }
-    void setIceShelfZone(std::vector<uint8_t> v) { this->m_iceShelfZone = std::move(v); }
-
-    /// Per-tile bedrock lithology -- same enum as lithology(); separate
-    /// vector lets surface and subsurface differ (sediment cover over
-    /// granitic basement = sandstone+shale on top of granite).
-    [[nodiscard]] const std::vector<uint8_t>& bedrockLithology() const {
-        return this->m_bedrockLithology;
-    }
-    void setBedrockLithology(std::vector<uint8_t> v) { this->m_bedrockLithology = std::move(v); }
-
-    /// Per-tile permafrost active-layer thickness 0-255 (= 0-2.55 m).
-    /// 0 = no frozen ground, 255 = >2.5 m thaw depth in summer
-    /// (warm permafrost). Depth correlates inversely with severity.
-    [[nodiscard]] const std::vector<uint8_t>& permafrostDepth() const {
-        return this->m_permafrostDepth;
-    }
-    void setPermafrostDepth(std::vector<uint8_t> v) { this->m_permafrostDepth = std::move(v); }
-
     /// Per-tile cliff-coast classification.
     /// 0 = none / beach / passable, 1 = hard rock cliff (sheer drop --
     /// units cannot embark/disembark, ships cannot land here),
@@ -1469,18 +1376,6 @@ private:
     std::vector<uint8_t> m_namedWind;
     std::vector<uint8_t> m_forestAgeClass;
     std::vector<uint8_t> m_soilMoistureRegime;
-    std::vector<uint8_t> m_lithology;
-    std::vector<uint8_t> m_soilOrder;
-    std::vector<uint8_t> m_crustalThickness;
-    std::vector<uint8_t> m_geothermalGradient;
-    std::vector<uint8_t> m_albedo;
-    std::vector<uint8_t> m_vegetationType;
-    std::vector<uint8_t> m_atmosphericRiver;
-    std::vector<uint8_t> m_cycloneBasin;
-    std::vector<uint8_t> m_seaSurfaceTemp;
-    std::vector<uint8_t> m_iceShelfZone;
-    std::vector<uint8_t> m_bedrockLithology;
-    std::vector<uint8_t> m_permafrostDepth;
     std::vector<uint8_t> m_cliffCoast;
     std::vector<uint8_t> m_coastalLandform;
     std::vector<uint8_t> m_riverRegime;
