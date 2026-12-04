@@ -2342,7 +2342,6 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         std::vector<float>& soilFert     = esOut.soilFert;
         std::vector<uint8_t>& volcanism  = esOut.volcanism;
         std::vector<uint8_t>& hazard     = esOut.hazard;
-        std::vector<uint8_t>& permafrost = esOut.permafrost;
         std::vector<uint8_t>& lakeFlag   = esOut.lakeFlag;
         std::vector<uint8_t>& upwelling  = esOut.upwelling;
 
@@ -2440,32 +2439,14 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 4 extracted to gen/Session4.cpp.
         aoc::map::gen::BiomeSubtypesInputs s4in;
         s4in.cylindrical   = cylSim;
-        s4in.seed          = config.seed;
-        s4in.sediment      = &sediment;
-        s4in.permafrost    = &permafrost;
         s4in.lakeFlag      = &lakeFlag;
         s4in.volcanism     = &volcanism;
         s4in.hazard        = &hazard;
         s4in.upwelling     = &upwelling;
-        s4in.climateHazard = &climateHazard;
-        s4in.oceanZone     = &oceanZone;
-        s4in.cloudCover    = &cloudCover;
         aoc::map::gen::BiomeSubtypesOutputs s4out;
         aoc::map::gen::runBiomeSubtypes(grid, s4in, s4out);
-        std::vector<uint16_t>& natHazard = s4out.natHazard;
         std::vector<uint8_t>& bSub       = s4out.bSub;
-        std::vector<uint8_t>& marineD    = s4out.marineD;
         std::vector<uint8_t>& wildlife   = s4out.wildlife;
-        std::vector<uint8_t>& disease    = s4out.disease;
-        std::vector<uint8_t>& windE      = s4out.windE;
-        std::vector<uint8_t>& solarE     = s4out.solarE;
-        std::vector<uint8_t>& hydroE     = s4out.hydroE;
-        std::vector<uint8_t>& geoE       = s4out.geoE;
-        std::vector<uint8_t>& tidalE     = s4out.tidalE;
-        std::vector<uint8_t>& waveE      = s4out.waveE;
-        std::vector<uint8_t>& atmExtras  = s4out.atmExtras;
-        std::vector<uint8_t>& hydExtras  = s4out.hydExtras;
-        std::vector<uint8_t>& eventMrk   = s4out.eventMrk;
 
         // 2026-05-03: coral reef placement extracted to gen/Mappability.cpp.
         aoc::map::gen::runCoralReef(grid, bSub);
@@ -2476,20 +2457,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         // 2026-05-03: SESSION 17 extracted to gen/Session17.cpp.
         aoc::map::gen::runEcoAnalytics(grid);
 
-        grid.setNaturalHazard(std::move(natHazard));
         grid.setBiomeSubtype(std::move(bSub));
-        grid.setMarineDepth(std::move(marineD));
         grid.setWildlife(std::move(wildlife));
-        grid.setDisease(std::move(disease));
-        grid.setWindEnergy(std::move(windE));
-        grid.setSolarEnergy(std::move(solarE));
-        grid.setHydroEnergy(std::move(hydroE));
-        grid.setGeothermalEnergy(std::move(geoE));
-        grid.setTidalEnergy(std::move(tidalE));
-        grid.setWaveEnergy(std::move(waveE));
-        grid.setAtmosphericExtras(std::move(atmExtras));
-        grid.setHydroExtras(std::move(hydExtras));
-        grid.setEventMarker(std::move(eventMrk));
 
         grid.setClimateHazard(std::move(climateHazard));
         grid.setGlacialFeature(std::move(glacialFeat));
