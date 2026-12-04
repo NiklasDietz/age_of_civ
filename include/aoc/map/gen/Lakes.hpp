@@ -27,6 +27,9 @@ class HexGrid;
 
 namespace gen {
 
+/// Smallest enclosed water body, in tiles, that is created as a lake and survives the purge.
+inline constexpr int32_t MIN_LAKE_TILES = 4;
+
 /// Result of the depression-fill sweep.
 struct LakeResult {
     /// 1 where the tile is inland water produced by a filled depression.

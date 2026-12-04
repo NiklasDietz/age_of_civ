@@ -20,6 +20,8 @@
 #include "doctest.h"
 
 #include "aoc/map/HexGrid.hpp"
+#include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/LakePurge.hpp"
 #include "aoc/map/gen/Lakes.hpp"
 
 #include <cstddef>
@@ -191,4 +193,54 @@ TEST_CASE("repeated calls on identical input are identical") {
     CHECK(a.lakeCount == b.lakeCount);
     CHECK(a.lakeFlag == b.lakeFlag);
     CHECK(a.lakeDepthM == b.lakeDepthM);
+}
+
+TEST_CASE("the purge fills enclosed water under the lake minimum and keeps the rest") {
+    // Three enclosed bodies in separate rows: 3, 5 and 9 tiles, none on a map edge.
+    constexpr int32_t SMALL_ROW  = 4;
+    constexpr int32_t MID_ROW    = 8;
+    constexpr int32_t LARGE_ROW  = 12;
+    constexpr int32_t FIRST_COL  = 3;
+    constexpr int32_t SMALL_SIZE = 3;
+    constexpr int32_t MID_SIZE   = 5;
+    constexpr int32_t LARGE_SIZE = 9;
+
+    aoc::map::HexGrid grid = makeGrid();
+    std::vector<uint8_t> flags(static_cast<std::size_t>(W * H), 0u);
+    for (int32_t i = 0; i < W * H; ++i) {
+        grid.setTerrain(i, aoc::map::TerrainType::Plains);
+    }
+    const auto flood = [&](int32_t row, int32_t size) {
+        for (int32_t col = FIRST_COL; col < FIRST_COL + size; ++col) {
+            grid.setTerrain(static_cast<int32_t>(at(col, row)), aoc::map::TerrainType::ShallowWater);
+            flags[at(col, row)] = 1u;
+        }
+    };
+    flood(SMALL_ROW, SMALL_SIZE);
+    flood(MID_ROW, MID_SIZE);
+    flood(LARGE_ROW, LARGE_SIZE);
+    grid.setLakeFlag(flags);
+
+    aoc::map::gen::runLakePurge(grid, true);
+
+    const auto waterTiles = [&](int32_t row, int32_t size) {
+        int32_t n = 0;
+        for (int32_t col = FIRST_COL; col < FIRST_COL + size; ++col) {
+            n += aoc::map::isWater(grid.terrain(static_cast<int32_t>(at(col, row)))) ? 1 : 0;
+        }
+        return n;
+    };
+    const auto flaggedTiles = [&](int32_t row, int32_t size) {
+        int32_t n = 0;
+        for (int32_t col = FIRST_COL; col < FIRST_COL + size; ++col) {
+            n += (grid.lakeFlag()[at(col, row)] != 0u) ? 1 : 0;
+        }
+        return n;
+    };
+    CHECK(waterTiles(SMALL_ROW, SMALL_SIZE) == 0);
+    CHECK(flaggedTiles(SMALL_ROW, SMALL_SIZE) == 0);
+    CHECK(waterTiles(MID_ROW, MID_SIZE) == MID_SIZE);
+    CHECK(flaggedTiles(MID_ROW, MID_SIZE) == MID_SIZE);
+    CHECK(waterTiles(LARGE_ROW, LARGE_SIZE) == LARGE_SIZE);
+    CHECK(flaggedTiles(LARGE_ROW, LARGE_SIZE) == LARGE_SIZE);
 }
