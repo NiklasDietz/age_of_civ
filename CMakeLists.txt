@@ -269,6 +269,7 @@ set(AOC_LIB_SOURCES
 
     # Map
     src/map/HexGrid.cpp
+    src/map/ReliefShade.cpp
     src/map/LandmassMetrics.cpp
     src/map/StartPlacement.cpp
     src/map/MapGenerator.cpp
@@ -1094,6 +1095,7 @@ if(AOC_BUILD_TESTS)
         test_builders
         test_combat_preview
         test_unit_orders
+        test_relief_shade
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,
