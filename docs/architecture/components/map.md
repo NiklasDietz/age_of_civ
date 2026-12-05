@@ -95,6 +95,17 @@ solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` 
 biome-subtype layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
 and coastal erosion → resources → chokepoints.
 
+Climate (`ClimateBiome`, with the rain from
+[include/aoc/map/gen/Precipitation.hpp](../../../include/aoc/map/gen/Precipitation.hpp)) gives
+every land tile a mean annual temperature in Celsius and a precipitation in mm per year, kept in
+`TerrainFields::climate`. The rain comes from tracing the air that reaches the tile 4000 km back
+along the wind belts (trades, westerlies, polar easterlies) on the globe raster, averaged over
+four seasonal positions of the belts: the air fills over the ocean (column water by
+Clausius-Clapeyron), rains out over land with Turc-Pike evapotranspiration returning part of it,
+loses water on rising ground, dries where its belt sinks and draws in ocean air where it rises.
+The biome is the isotherm band plus the aridity index, Holdridge potential evapotranspiration
+over precipitation: Desert from 4, Plains from 1.6 or below 2 C, Grassland otherwise.
+
 Minerals come first (`placeMineralDeposits`,
 [include/aoc/map/gen/MineralDeposits.hpp](../../../include/aoc/map/gen/MineralDeposits.hpp)).
 Every tile gets a strength from 0 to 1 for each `OreSetting`: young arc, old arc, suture,
@@ -117,9 +128,10 @@ quadrant balance.
 ## Internal structure
 
 Top-level files own grid storage/geometry/gameplay; `gen/` holds the worldgen pipeline as
-one header/source pair per stage (29 sources), and `gen/tectonics/` the plate simulation (12
-sources). Verification tooling: `AOC_DUMP_LAKES`, `AOC_DUMP_SHELF` and `AOC_DUMP_GEOLOGY`
-(the per-tile crust record as CSV, written to the path the variable names) env diagnostics;
+one header/source pair per stage (30 sources), and `gen/tectonics/` the plate simulation (12
+sources). Verification tooling: `AOC_DUMP_LAKES`, `AOC_DUMP_SHELF`, `AOC_DUMP_GEOLOGY`
+(the per-tile crust record as CSV, written to the path the variable names) and `AOC_DUMP_CLIMATE`
+(latitude, temperature and precipitation per tile, likewise) env diagnostics;
 `tools/mapgen_metrics.py` with committed per-phase
 baselines under `tools/mapgen_baselines/`.
 

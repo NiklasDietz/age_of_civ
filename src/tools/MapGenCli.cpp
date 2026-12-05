@@ -326,7 +326,8 @@ void usage(const char* prog) {
                  "                       C fewest luxury types, D1 copper or iron at every\n"
                  "                       start, D2 horses share, E complementary pairs).\n"
                  "\n"
-                 "Trace env vars: AOC_DUMP_LAKES, AOC_DUMP_SHELF, AOC_DUMP_GEOLOGY=<csv path>.\n",
+                 "Trace env vars: AOC_DUMP_LAKES, AOC_DUMP_SHELF, AOC_DUMP_GEOLOGY=<csv path>,\n"
+                 "AOC_DUMP_CLIMATE=<csv path>.\n",
                  prog);
 }
 

@@ -8,7 +8,10 @@
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/Terrain.hpp"
 #include "aoc/map/gen/Noise.hpp"
+#include "aoc/map/gen/PlanetLayers.hpp"
+#include "aoc/map/gen/Precipitation.hpp"
 #include "aoc/map/gen/Relief.hpp"
+#include "aoc/map/gen/SphereGeometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -76,9 +79,6 @@ constexpr float MAT_COS_EXPONENT = 1.1f;
 /// non-mountain land, which is where Earth's ~25 % hill share sits.
 constexpr float HILL_RELIEF_M_PER_100KM = 200.0f;
 
-/// Environmental lapse rate, ICAO standard atmosphere.
-constexpr float LAPSE_RATE_C_PER_KM = 6.5f;
-
 /// `elevationMap` is `surfaceElevationM / 5000` (MapGenerator's world-frame
 /// sample), so one unitless elevation step is this many metres.
 constexpr float ELEV_UNIT_TO_M = 5000.0f;
@@ -94,8 +94,8 @@ constexpr float MILANKOVITCH_AMPLITUDE_C = 5.0f;
 
 /// Residual regional deviation from the zonal mean, i.e. everything this pass
 /// does not model explicitly. Smaller than the +/-5.3 C the old dimensionless
-/// coefficient implied, because continentality, ocean currents, orography and
-/// monsoon are now separate explicit terms rather than folded into the noise.
+/// coefficient implied, because continentality, ocean currents and orography
+/// are now separate explicit terms rather than folded into the noise.
 constexpr float REGIONAL_NOISE_C = 3.0f;
 
 /// Continentality: annual-mean shift for a deep continental interior relative
@@ -128,7 +128,126 @@ constexpr float EARTH_AXIAL_TILT_DEG    = 23.5f;
     return poleC + rangeC * std::pow(cosLat, MAT_COS_EXPONENT);
 }
 
+/// Width in degrees over which one ocean-current regime hands over to the next.
+constexpr float BAND_BLEND_DEG = 6.0f;
+/// Latitudes where the subtropical, mid-latitude and polar current regimes meet.
+constexpr float SUBTROPICAL_FROM_DEG = 9.0f;
+constexpr float MIDLATITUDE_FROM_DEG = 36.0f;
+constexpr float POLAR_FROM_DEG       = 63.0f;
+/// Interiors turn from warmer to colder than the coast across this band.
+constexpr float CONTINENTALITY_TURN_FROM_DEG = 35.0f;
+constexpr float CONTINENTALITY_TURN_TO_DEG   = 45.0f;
+/// Biotemperature, the mean annual temperature that counts toward evaporation, is clamped here.
+constexpr float BIOTEMPERATURE_MAX_C = 30.0f;
+/// Rain is read at this many points per tile side.
+constexpr int32_t RAIN_SAMPLES_PER_SIDE = 2;
+/// El Nino and La Nina move up to this share of the rain across a tropical ocean.
+constexpr float ENSO_RAIN_SHIFT  = 0.4f;
+constexpr float ENSO_FULL_TO_DEG = 12.0f; // the shift fades out between these latitudes
+constexpr float ENSO_GONE_DEG    = 24.0f;
+
+/// Share, 0 to 1, of the regime that begins at `fromDeg`, blended across its edge.
+[[nodiscard]] float enteredBand(float absLatDeg, float fromDeg) {
+    const float half = 0.5f * BAND_BLEND_DEG;
+    return smoothstep(std::clamp((absLatDeg - fromDeg + half) / BAND_BLEND_DEG, 0.0f, 1.0f));
+}
+
+/// Share, 0 to 1, of the regime that holds from `fromDeg` to `toDeg`, blended at both edges.
+[[nodiscard]] float bandWeight(float absLatDeg, float fromDeg, float toDeg) {
+    return enteredBand(absLatDeg, fromDeg) * (1.0f - enteredBand(absLatDeg, toDeg));
+}
+
+/// Mean precipitation over one tile, read at a few points inside it.
+[[nodiscard]] float tilePrecipitationMm(const GlobeRaster& elevationM, MapProjection projection,
+                                        const HexGrid& grid, int32_t tile, uint64_t windSeed) {
+    const int32_t col   = tile % grid.width();
+    const int32_t row   = tile / grid.width();
+    const float stagger = row % 2 != 0 ? 0.5f : 0.0f; // odd rows sit half a tile to the east
+    const float perSide = static_cast<float>(RAIN_SAMPLES_PER_SIDE);
+    float sum           = 0.0f;
+    int32_t count       = 0;
+    for (int32_t sub = 0; sub < RAIN_SAMPLES_PER_SIDE * RAIN_SAMPLES_PER_SIDE; ++sub) {
+        const float offsetX = (static_cast<float>(sub % RAIN_SAMPLES_PER_SIDE) + 0.5f) / perSide;
+        const float offsetY = (static_cast<float>(sub / RAIN_SAMPLES_PER_SIDE) + 0.5f) / perSide;
+        const float mapX =
+            (static_cast<float>(col) + stagger + offsetX) / static_cast<float>(grid.width());
+        const float mapY = (static_cast<float>(row) + offsetY) / static_cast<float>(grid.height());
+        const MollweideInverseResult shown = projectionInverse(projection, mapX, mapY);
+        if (!shown.valid) {
+            continue;
+        }
+        sum += precipitationMm(elevationM, shown.coord, windSeed);
+        ++count;
+    }
+    return count > 0 ? sum / static_cast<float>(count) : 0.0f;
+}
+
+/// Precipitation of every land tile from the globe's elevation raster; zero on water.
+[[nodiscard]] std::vector<float> landPrecipitationMm(const HexGrid& grid, MapProjection projection,
+                                                     const std::vector<uint8_t>& isWater,
+                                                     uint64_t windSeed) {
+    const GlobeRaster elevationM{GLOBE_RASTER_COLUMNS, GLOBE_RASTER_ROWS,
+                                 grid.sphereFieldElevationSnapshot()};
+    std::vector<float> rainfall(static_cast<std::size_t>(grid.tileCount()), 0.0f);
+    for (int32_t tile = 0; tile < grid.tileCount(); ++tile) {
+        if (isWater[static_cast<std::size_t>(tile)] == 0u) {
+            rainfall[static_cast<std::size_t>(tile)] =
+                tilePrecipitationMm(elevationM, projection, grid, tile, windSeed);
+        }
+    }
+    return rainfall;
+}
+
+/// Rain factor of El Nino (+1) or La Nina (-1): the east side of a tropical ocean gets wetter.
+[[nodiscard]] float ensoRainFactor(int32_t ensoState, float absLatDeg, float westProx,
+                                   float eastProx) {
+    if (ensoState == 0) {
+        return 1.0f;
+    }
+    const float skew = ensoState == 1 ? 1.0f : -1.0f;
+    const float reach =
+        1.0f -
+        smoothstep(std::clamp((absLatDeg - ENSO_FULL_TO_DEG) / (ENSO_GONE_DEG - ENSO_FULL_TO_DEG),
+                              0.0f, 1.0f));
+    return std::exp(skew * ENSO_RAIN_SHIFT * reach * (westProx - eastProx));
+}
+
 } // namespace
+
+float potentialEvapotranspirationMm(float temperatureC) {
+    return PET_MM_PER_C * std::clamp(temperatureC, 0.0f, BIOTEMPERATURE_MAX_C);
+}
+
+float actualEvapotranspirationMm(float precipitationMm, float potentialMm) {
+    if (precipitationMm <= 0.0f || potentialMm <= 0.0f) {
+        return 0.0f;
+    }
+    const float wetness = precipitationMm / potentialMm;
+    return precipitationMm / std::sqrt(1.0f + wetness * wetness);
+}
+
+float aridityIndex(float temperatureC, float precipitationMm) {
+    return potentialEvapotranspirationMm(temperatureC) / std::max(precipitationMm, 1.0f);
+}
+
+TerrainType biomeFor(float temperatureC, float precipitationMm) {
+    if (temperatureC < ISO_PERMANENT_ICE_C) {
+        return TerrainType::Snow;
+    }
+    if (temperatureC < ISO_TREE_LINE_C) {
+        return TerrainType::Tundra;
+    }
+    const float aridity = aridityIndex(temperatureC, precipitationMm);
+    if (aridity >= DESERT_ARIDITY) {
+        return TerrainType::Desert;
+    }
+    // Boreal land is never Grassland: what covers it is taiga, and the palette's taiga is Plains
+    // under Forest.
+    if (temperatureC < ISO_TEMPERATE_C || aridity >= STEPPE_ARIDITY) {
+        return TerrainType::Plains;
+    }
+    return TerrainType::Grassland;
+}
 
 float zonalMeanAnnualTempC(float absLatDeg) {
     return zonalTempFromEndpoints(absLatDeg, MAT_POLE_C, MAT_EQUATOR_C - MAT_POLE_C);
@@ -178,7 +297,7 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                          const std::vector<float>& elevationMap,
                          const std::vector<int32_t>& distFromCoast,
                          const std::vector<float>& orogeny, const std::vector<uint8_t>& isWater,
-                         float waterThreshold) {
+                         float waterThreshold, TileClimate& outClimate) {
     auto isW                 = [&](std::size_t idx) -> bool { return isWater[idx] != 0u; };
     const int32_t width      = grid.width();
     const int32_t height     = grid.height();
@@ -191,7 +310,7 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
     // fixed draw order keeps all of them deterministic w.r.t. config.seed.
     const uint64_t milankovitchSeed = rng.next();
     const uint64_t temperatureSeed  = rng.next();
-    const uint64_t moistureSeed     = rng.next();
+    const uint64_t windSeed         = rng.next();
     // 2026-05-04: dedicated RNG stream for the multi-source hill placement
     // (foothill belt + suture remnants + cratonic shield + glacial moraine).
     // Drawn from the same parent rng so output is deterministic w.r.t.
@@ -205,53 +324,11 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
         maxCoastDist = std::max(maxCoastDist, distFromCoast[static_cast<std::size_t>(i)]);
     }
 
-    constexpr int32_t WIND_WALK_RANGE = 14;
-    std::vector<float> windMoist(static_cast<std::size_t>(totalTiles), 0.0f);
     const bool cylClim = (grid.topology() == aoc::map::MapTopology::Cylindrical);
-    // Surface wind belt: which way is UPWIND. Easterly trades equatorward of
-    // 30 deg, westerlies 30-60 deg, polar easterlies poleward of 60 deg -- so
-    // upwind is east (+1) in the trade and polar cells and west (-1) in the
-    // westerlies.
-    //
-    // 2026-07-27: this was the 47th pseudo-latitude site and the projection
-    // migration missed it, because it took `row / height` as a parameter named
-    // `lat` rather than reading the grid. Under Lambert `row / height` is
-    // (sin(lat) + 1) / 2, so the belt boundaries sat at 17.5 deg and 37 deg
-    // instead of 30 deg and 60 deg -- the westerlies covered less than half
-    // their real span and the polar easterlies started in the temperate zone.
-    auto upwindStep = [](float absLatDeg) -> int32_t {
-        const bool westerlies = (absLatDeg >= 30.0f && absLatDeg < 60.0f);
-        return westerlies ? -1 : +1;
-    };
-    for (int32_t row = 0; row < height; ++row) {
-        const int32_t step = upwindStep(std::abs(grid.rowLatitudeDeg(row)));
-        for (int32_t col = 0; col < width; ++col) {
-            const int32_t idx = row * width + col;
-            if (isW(static_cast<std::size_t>(idx))) {
-                continue;
-            }
-            float carry       = 0.0f;
-            bool reachedOcean = false;
-            for (int32_t s = 1; s <= WIND_WALK_RANGE; ++s) {
-                int32_t uc = col + step * s;
-                if (cylClim) {
-                    uc = ((uc % width) + width) % width;
-                } else if (uc < 0 || uc >= width) {
-                    break;
-                }
-                const int32_t uidx = row * width + uc;
-                if (isW(static_cast<std::size_t>(uidx))) {
-                    carry = 1.0f - static_cast<float>(s) / static_cast<float>(WIND_WALK_RANGE);
-                    reachedOcean = true;
-                    break;
-                }
-            }
-            if (!reachedOcean) {
-                carry = -0.10f;
-            }
-            windMoist[static_cast<std::size_t>(idx)] = std::clamp(carry, -0.50f, 0.50f);
-        }
-    }
+    const std::vector<float> rainfall =
+        landPrecipitationMm(grid, config.projection, isWater, windSeed);
+    outClimate.temperatureC.assign(static_cast<std::size_t>(totalTiles), 0.0f);
+    outClimate.precipitationMm.assign(static_cast<std::size_t>(totalTiles), 0.0f);
 
     std::vector<int32_t> westOceanDist(static_cast<std::size_t>(totalTiles), width);
     std::vector<int32_t> eastOceanDist(static_cast<std::size_t>(totalTiles), width);
@@ -455,19 +532,6 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                 continue;
             }
 
-            // Mountain: orogeny[] is 1.0 exactly where MapGenerator found the
-            // tile's peak height above MOUNTAIN_PEAK_M, so the decision is
-            // already made upstream and
-            // this is a straight relabel. The percentile gate that used to
-            // participate here is gone, which is why the pass no longer takes a
-            // mountain threshold or a mountain-elevation array.
-            const float oroAt = orogeny[static_cast<std::size_t>(index)];
-            if (oroAt > 0.5f) {
-                grid.setTerrain(index, TerrainType::Mountain);
-                grid.setElevation(index, 3);
-                continue;
-            }
-
             float nx = static_cast<float>(col) / static_cast<float>(width);
             float ny = static_cast<float>(row) / static_cast<float>(height);
 
@@ -506,8 +570,6 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
             const float warmFactor = 1.0f - zonalNorm;
             const float coldFactor = zonalNorm;
 
-            const float moistureBase = zonalMoisture(absLatDeg);
-
             const float coastDist =
                 static_cast<float>(distFromCoast[static_cast<std::size_t>(index)]);
             const float continentalFactor =
@@ -525,24 +587,24 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
             // same-latitude contrasts: the Humboldt and Benguela cold upwellings
             // hold subtropical west coasts 5-10 C below their zonal mean, while
             // the North Atlantic Drift puts the Norwegian coast 10-15 C above
-            // Labrador at the same latitude.
-            float currentTempDelta  = 0.0f;
-            float currentMoistDelta = 0.0f;
-            if (absLatDeg >= 9.0f && absLatDeg < 36.0f) {
-                currentTempDelta += -10.0f * westProx * coldFactor + 5.0f * eastProx * warmFactor;
-                currentMoistDelta += -0.32f * westProx + 0.22f * eastProx;
-            } else if (absLatDeg >= 36.0f && absLatDeg < 63.0f) {
-                currentTempDelta += 15.0f * westProx * warmFactor - 7.0f * eastProx * coldFactor;
-                currentMoistDelta += 0.28f * westProx + 0.04f * eastProx;
-            } else if (absLatDeg >= 63.0f) {
-                currentTempDelta += 14.0f * westProx * warmFactor - 4.0f * eastProx * coldFactor;
-                currentMoistDelta += 0.15f * westProx;
-            }
+            // Labrador at the same latitude. The regimes blend into each other.
+            const float subtropical =
+                bandWeight(absLatDeg, SUBTROPICAL_FROM_DEG, MIDLATITUDE_FROM_DEG);
+            const float midlatitude = bandWeight(absLatDeg, MIDLATITUDE_FROM_DEG, POLAR_FROM_DEG);
+            const float polar       = enteredBand(absLatDeg, POLAR_FROM_DEG);
+            const float currentTempDelta =
+                subtropical * (-10.0f * westProx * coldFactor + 5.0f * eastProx * warmFactor) +
+                midlatitude * (15.0f * westProx * warmFactor - 7.0f * eastProx * coldFactor) +
+                polar * (14.0f * westProx * warmFactor - 4.0f * eastProx * coldFactor);
 
             // Continentality. Interiors bake equatorward of ~40 deg and lose
             // more to winter than they gain in summer poleward of it.
+            const float coldInterior = smoothstep(
+                std::clamp((absLatDeg - CONTINENTALITY_TURN_FROM_DEG) /
+                               (CONTINENTALITY_TURN_TO_DEG - CONTINENTALITY_TURN_FROM_DEG),
+                           0.0f, 1.0f));
             temperature += continentalFactor *
-                           ((absLatDeg < 40.0f) ? CONTINENTALITY_WARM_C : CONTINENTALITY_COLD_C);
+                           lerp(CONTINENTALITY_WARM_C, CONTINENTALITY_COLD_C, coldInterior);
             temperature += currentTempDelta;
             // Physical envelope, not a normalisation: keeps the field finite
             // without pinning any biome boundary. Earth's record range is
@@ -550,68 +612,21 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
             // outside [-80, +60] is a bug upstream, not a climate.
             temperature = std::clamp(temperature, -80.0f, 60.0f);
 
-            const float windMoistTile = windMoist[static_cast<std::size_t>(index)];
+            const float precipitation =
+                rainfall[static_cast<std::size_t>(index)] *
+                ensoRainFactor(config.ensoState, absLatDeg, westProx, eastProx);
+            outClimate.temperatureC[static_cast<std::size_t>(index)]    = temperature;
+            outClimate.precipitationMm[static_cast<std::size_t>(index)] = precipitation;
 
-            float monsoonBoost = 0.0f;
-            if (absLatDeg >= 9.0f && absLatDeg < 36.0f) {
-                const float oceanProx = std::max(westProx, eastProx);
-                monsoonBoost          = 0.18f * oceanProx * (1.0f - continentalFactor * 0.6f);
+            // Mountain: orogeny[] is 1.0 exactly where MapGenerator found the
+            // tile's peak height above MOUNTAIN_PEAK_M, so this is a straight relabel.
+            if (orogeny[static_cast<std::size_t>(index)] > 0.5f) {
+                grid.setTerrain(index, TerrainType::Mountain);
+                grid.setElevation(index, 3);
+                continue;
             }
 
-            float ensoDelta = 0.0f;
-            if (config.ensoState != 0 && absLatDeg < 18.0f) {
-                const float skew = (config.ensoState == 1) ? +1.0f : -1.0f;
-                ensoDelta        = skew * (eastProx - westProx) * 0.18f;
-            }
-            const float moisture = std::clamp(
-                moistureBase - continentalFactor * 0.32f + currentMoistDelta +
-                    windMoistTile * 0.45f + monsoonBoost + ensoDelta +
-                    (fractalNoise(nx * 1.5f, ny * 1.5f + 7.3f, 3, 4.0f, 0.5f, moistureSeed) -
-                     0.5f) *
-                        0.28f,
-                0.0f, 1.0f);
-
-            // Biome from mean annual temperature x moisture. The temperature
-            // cuts are the isotherms declared at the top of this file; the
-            // moisture cuts stay dimensionless because moisture here is still an
-            // index, not a precipitation rate.
-            TerrainType terrain;
-            if (temperature < ISO_PERMANENT_ICE_C) {
-                terrain = TerrainType::Snow;
-            } else if (temperature < ISO_TREE_LINE_C) {
-                terrain = TerrainType::Tundra;
-            } else if (temperature >= ISO_SUBTROPICAL_C) {
-                // Subtropical and warmer: the arid threshold is lower than in
-                // the temperate band because the same rainfall supports less
-                // vegetation once evaporation rises.
-                if (moisture < 0.20f) {
-                    terrain = TerrainType::Desert;
-                } else if (moisture < 0.65f) {
-                    terrain = TerrainType::Plains;
-                } else {
-                    terrain = TerrainType::Grassland;
-                }
-            } else if (temperature >= ISO_TEMPERATE_C) {
-                if (moisture < 0.22f) {
-                    terrain = TerrainType::Desert;
-                } else if (moisture < 0.50f) {
-                    terrain = TerrainType::Plains;
-                } else {
-                    terrain = TerrainType::Grassland;
-                }
-            } else {
-                // Boreal, -7 to 2 C (~58-70 deg). Always Plains, never
-                // Grassland: temperate grassland is a warm-climate biome that
-                // stops around 55 deg on Earth -- the Canadian prairies, the
-                // Eurasian steppe and the Pampas all sit equatorward of it --
-                // and what actually covers 58-70 deg is boreal forest. The
-                // palette has no taiga type, so the honest composition is Plains
-                // carrying the Forest feature the vegetation pass already places
-                // on 30-47 % of this band. Grassland here was the other half of
-                // the reported "Grassland above 66 degrees".
-                terrain = TerrainType::Plains;
-            }
-
+            const TerrainType terrain = biomeFor(temperature, precipitation);
             grid.setTerrain(index, terrain);
             grid.setElevation(index,
                               static_cast<int8_t>(std::clamp(static_cast<int>(elev * 4.0f), 0, 2)));

@@ -110,6 +110,29 @@ void dumpGeology(const HexGrid& grid, const gen::TileGeology& geology) {
     std::fclose(file);
 }
 
+/// Writes the mean annual climate of every tile as CSV to the file named by AOC_DUMP_CLIMATE.
+void dumpClimate(const HexGrid& grid, const gen::TileClimate& climate) {
+    const char* path = std::getenv("AOC_DUMP_CLIMATE");
+    if (path == nullptr) {
+        return;
+    }
+    std::FILE* file = std::fopen(path, "w");
+    if (file == nullptr) {
+        LOG_WARN("MapGenerator.cpp dumpClimate: cannot open '%s' for writing", path);
+        return;
+    }
+    std::fputs("Col,Row,LatDeg,TemperatureC,PrecipitationMm\n", file);
+    for (std::size_t tile = 0; tile < climate.temperatureC.size(); ++tile) {
+        const int32_t index = static_cast<int32_t>(tile);
+        const int32_t row   = index / grid.width();
+        std::fprintf(file, "%d,%d,%.1f,%.1f,%.0f\n", index % grid.width(), row,
+                     static_cast<double>(grid.rowLatitudeDeg(row)),
+                     static_cast<double>(climate.temperatureC[tile]),
+                     static_cast<double>(climate.precipitationMm[tile]));
+    }
+    std::fclose(file);
+}
+
 } // namespace
 
 // ============================================================================
@@ -206,6 +229,7 @@ void MapGenerator::generate(const Config& config, HexGrid& outGrid) {
     }
     logStage("resource-placement-DONE");
     dumpGeology(outGrid, terrainFields.geology);
+    dumpClimate(outGrid, terrainFields.climate);
 
     // Natural fish spots: seed FISH on ShallowWater tiles.
     // Coast terrain is no longer generated; all shallow water is ShallowWater.
@@ -277,13 +301,9 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // 2026-05-03: 2-D climate model + biome assignment extracted to
     // gen/ClimateBiome.cpp.
     aoc::map::gen::runClimateBiomePass(grid, config, rng, elevationMap, distFromCoast, orogeny,
-                                       thresholds.isWater, waterThreshold);
+                                       thresholds.isWater, waterThreshold, outFields.climate);
 
-    // Rain-shadow / wind conversion is now integrated into the
-    // moisture computation above (windMoist field walks upwind across
-    // the same wind belts and subtracts moisture per mountain crossed).
-    // No separate binary post-pass needed -- biome assignment already
-    // produces the correct Desert/Plains/Grassland mix from T × M.
+    // Rain shadows come from the upwind precipitation trace (gen/Precipitation.cpp); no post-pass.
     (void)config;
 
     // 2026-05-03: ice-sheet + rock-type extracted to gen/IceAndRock.cpp.

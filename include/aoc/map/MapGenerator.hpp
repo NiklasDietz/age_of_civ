@@ -10,6 +10,7 @@
 
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/gen/SphereGeometry.hpp"
+#include "aoc/map/gen/TileClimate.hpp"
 #include "aoc/map/gen/TileGeology.hpp"
 #include "aoc/core/Random.hpp"
 
@@ -214,6 +215,8 @@ private:
         float waterThreshold = 0.0f;
         /// What the plate simulation recorded in the crust under each tile.
         gen::TileGeology geology;
+        /// Mean annual temperature and precipitation of every land tile.
+        gen::TileClimate climate;
     };
 
     static void assignTerrain(const Config& config, HexGrid& grid, aoc::Random& rng,

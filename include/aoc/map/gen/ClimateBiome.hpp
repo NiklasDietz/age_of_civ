@@ -4,17 +4,18 @@
  * @file ClimateBiome.hpp
  * @brief 2-D climate model + biome assignment + Hills lifecycle.
  *
- * Walks every tile, runs Hadley + ocean-current + monsoon + ENSO +
- * continentality + orographic + rain-shadow models to produce a mean annual
- * temperature (degrees Celsius) and a 0-1 moisture index, then maps the pair to
- * TerrainType through real climatological isotherms. Mountains are relabelled
- * from the upstream orogeny mask, not decided here.
+ * Gives every land tile a mean annual temperature in Celsius and a precipitation
+ * in mm per year (Precipitation.hpp), then maps the pair to TerrainType through
+ * isotherms and an aridity index. Mountains are relabelled from the upstream
+ * orogeny mask, not decided here.
  *
  * Behaviour-preserving extraction from src/map/MapGenerator.cpp on 2026-05-03.
  */
 
 #include "aoc/core/Random.hpp"
 #include "aoc/map/MapGenerator.hpp"
+#include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/TileClimate.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -50,11 +51,34 @@ constexpr float ISO_SUBTROPICAL_C   = 15.0f;
 /// cell structure. Sign of `latDeg` is ignored.
 [[nodiscard]] float zonalMoisture(float latDeg);
 
+/// Environmental lapse rate, ICAO standard atmosphere.
+constexpr float LAPSE_RATE_C_PER_KM = 6.5f;
+
+/// Potential evapotranspiration per degree of biotemperature, mm per year (Holdridge).
+constexpr float PET_MM_PER_C = 58.93f;
+/// Aridity at and above which land is desert (Koeppen's BW edge at 10 to 25 C).
+constexpr float DESERT_ARIDITY = 4.0f;
+/// Aridity at and above which land is steppe, savanna or dry woodland, midway through Holdridge's
+/// subhumid province.
+constexpr float STEPPE_ARIDITY = 1.6f;
+
+/// Water, mm per year, that land at this mean annual temperature could evaporate if it had it.
+[[nodiscard]] float potentialEvapotranspirationMm(float temperatureC);
+
+/// Water, mm per year, that actually evaporates and transpires (Turc-Pike); the rest runs off.
+[[nodiscard]] float actualEvapotranspirationMm(float precipitationMm, float potentialMm);
+
+/// Potential evapotranspiration over precipitation; large is dry.
+[[nodiscard]] float aridityIndex(float temperatureC, float precipitationMm);
+
+/// The terrain of land that is not a mountain, from its mean annual climate.
+[[nodiscard]] TerrainType biomeFor(float temperatureC, float precipitationMm);
+
 void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc::Random& rng,
                          const std::vector<float>& elevationMap,
                          const std::vector<int32_t>& distFromCoast,
                          const std::vector<float>& orogeny, const std::vector<uint8_t>& isWater,
-                         float waterThreshold);
+                         float waterThreshold, TileClimate& outClimate);
 
 } // namespace gen
 } // namespace aoc::map

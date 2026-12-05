@@ -296,6 +296,7 @@ set(AOC_LIB_SOURCES
     src/map/gen/SphereGeometry.cpp
     src/map/gen/MineralDeposits.cpp
     src/map/gen/PlanetLayers.cpp
+    src/map/gen/Precipitation.cpp
     src/map/gen/PlanetTiles.cpp
     src/map/gen/tectonics/ContinentCollision.cpp
     src/map/gen/tectonics/LatticeTools.cpp
@@ -985,6 +986,7 @@ if(AOC_BUILD_TESTS)
         test_deterministic_argmax
         test_tuned_leader_io
         test_climate_profile
+        test_precipitation
         test_noise_field
         test_isostasy
         test_relief

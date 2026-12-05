@@ -133,3 +133,49 @@ TEST_CASE("moisture profile stays in [0, 1] across the whole hemisphere") {
         CHECK(m <= 1.0f);
     }
 }
+
+TEST_CASE("potential evapotranspiration follows Holdridge's biotemperature") {
+    // Holdridge (1967): PET = 58.93 mm per degree of biotemperature, which counts 0 to 30 C only.
+    CHECK(aoc::map::gen::potentialEvapotranspirationMm(12.0f) == doctest::Approx(707.16f));
+    CHECK(aoc::map::gen::potentialEvapotranspirationMm(35.0f) == doctest::Approx(1767.9f));
+    CHECK(aoc::map::gen::potentialEvapotranspirationMm(-5.0f) == 0.0f);
+}
+
+TEST_CASE("Turc-Pike evapotranspiration is limited by both water and energy") {
+    // Worked from AET = P / sqrt(1 + (P / PET)^2).
+    CHECK(aoc::map::gen::actualEvapotranspirationMm(500.0f, 500.0f) == doctest::Approx(353.55f));
+    CHECK(aoc::map::gen::actualEvapotranspirationMm(1000.0f, 500.0f) == doctest::Approx(447.21f));
+    CHECK(aoc::map::gen::actualEvapotranspirationMm(100.0f, 2000.0f) == doctest::Approx(99.875f));
+    CHECK(aoc::map::gen::actualEvapotranspirationMm(0.0f, 1000.0f) == 0.0f);
+    CHECK(aoc::map::gen::actualEvapotranspirationMm(800.0f, 0.0f) == 0.0f);
+}
+
+TEST_CASE("real climate stations get the biome their Koeppen class implies") {
+    // Mean annual temperature and precipitation from the stations' climate normals.
+    struct Station {
+        const char* name;
+        float temperatureC;
+        float precipitationMm;
+        aoc::map::TerrainType expected;
+    };
+    const Station STATIONS[] = {
+        {"Cairo (BWh)", 22.0f, 25.0f, aoc::map::TerrainType::Desert},
+        {"Alice Springs (BWh)", 21.0f, 280.0f, aoc::map::TerrainType::Desert},
+        {"Zaragoza (BSk)", 15.5f, 320.0f, aoc::map::TerrainType::Plains},
+        {"Fairbanks (Dfc)", -2.5f, 280.0f, aoc::map::TerrainType::Plains},
+        {"London (Cfb)", 11.0f, 600.0f, aoc::map::TerrainType::Grassland},
+        {"Manaus (Af)", 27.0f, 2300.0f, aoc::map::TerrainType::Grassland},
+        {"Utqiagvik (ET)", -11.2f, 115.0f, aoc::map::TerrainType::Tundra},
+        {"Summit Camp (EF)", -29.0f, 250.0f, aoc::map::TerrainType::Snow},
+    };
+    for (const Station& station : STATIONS) {
+        CAPTURE(station.name);
+        CHECK(aoc::map::gen::biomeFor(station.temperatureC, station.precipitationMm) ==
+              station.expected);
+    }
+}
+
+TEST_CASE("land with no rain at all is desert, not a division by zero") {
+    CHECK(std::isfinite(aoc::map::gen::aridityIndex(20.0f, 0.0f)));
+    CHECK(aoc::map::gen::biomeFor(20.0f, 0.0f) == aoc::map::TerrainType::Desert);
+}
