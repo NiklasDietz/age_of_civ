@@ -39,8 +39,7 @@ same content, no native install.
   but the page must serve with `Cross-Origin-Opener-Policy: same-origin`
   + `Cross-Origin-Embedder-Policy: require-corp` headers.
 - OpenMP partial; `#pragma omp parallel for` works with
-  `-pthread`. The big loops (SphereFieldPhysics, MapGenerator) keep
-  scaling.
+  `-pthread`. The big worldgen loops keep scaling.
 - No multi-process. No `fork()`. CLI tools (`aoc_mapgen`, `aoc_simulate`)
   drop on the browser target.
 
@@ -73,8 +72,7 @@ Worst-case browser FPS lands at ~40-50 % of native on WebGL2 hardware,
   WebGL2.
 - `vkDeviceWaitIdle` semantics are stricter in browser drivers; would
   need replacing with frame fences.
-- 720x360 SphereField allocations + per-epoch advection are CPU-bound
-  and unaffected.
+- The plate simulation is CPU-bound and unaffected.
 - Bandwidth: first load 50-100 MB. Subsequent visits cache.
 
 ## Practical paths

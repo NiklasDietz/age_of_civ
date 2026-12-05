@@ -23,6 +23,7 @@
 #include "aoc/render/GlobeRenderer.hpp"
 
 #include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/PlanetLayers.hpp"
 
 #include <renderer/Renderer3D.hpp>
 #include <renderer/SceneTypes.hpp>
@@ -39,8 +40,8 @@ namespace aoc::render {
 
 namespace {
 
-constexpr int32_t GLOBE_RINGS    = 360; ///< latitude bands (0.5 deg per quad, matches SphereField)
-constexpr int32_t GLOBE_SEGMENTS = 720; ///< longitude bands (0.5 deg per quad, matches SphereField)
+constexpr int32_t GLOBE_RINGS    = 360; ///< latitude bands (0.5 deg per quad, as the globe raster)
+constexpr int32_t GLOBE_SEGMENTS = 720; ///< longitude bands (0.5 deg per quad, as the globe raster)
 constexpr float SPHERE_RADIUS    = 1.0f;
 constexpr float PI_F             = 3.14159265358979323846f;
 
@@ -164,12 +165,10 @@ struct QuadVerts {
     return q;
 }
 
-/// Authoritative SphereField raster dimensions (must match
-/// SphereField::LON_CELLS / LAT_CELLS in the generator).
-constexpr int32_t SF_LON_CELLS = 720;
-constexpr int32_t SF_LAT_CELLS = 360;
+constexpr int32_t SF_LON_CELLS = aoc::map::gen::GLOBE_RASTER_COLUMNS;
+constexpr int32_t SF_LAT_CELLS = aoc::map::gen::GLOBE_RASTER_ROWS;
 
-/// Sample the SphereField surface-elevation snapshot stored on the
+/// Sample the globe elevation raster stored on the
 /// HexGrid (720*360 lat/lon raster) at (latDeg, lonDeg) and bin into
 /// a TerrainType for material colouring. This is independent of the
 /// HexGrid's projection -- the snapshot is the un-projected truth,

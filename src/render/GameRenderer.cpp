@@ -594,7 +594,7 @@ void GameRenderer::render(vulkan_app::renderer::Renderer2D& renderer2d,
                         const float bx = verts[((edge + 1) % 6) * 2];
                         const float by = verts[((edge + 1) % 6) * 2 + 1];
                         // Boundary type colour from the boundaryTypeTile
-                        // layer (projected off the SphereField raster --
+                        // layer (read off the simulated planet --
                         // the physics' own classification). 2026-07-05:
                         // replaces the per-plate centroid/motion trig that
                         // has read zero-filled vectors since the sphere

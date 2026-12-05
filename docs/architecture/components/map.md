@@ -3,8 +3,8 @@
 ## Responsibility
 
 Stores the hex tile grid and provides all geometry, terrain, pathfinding, fog of war, start
-placement, and the full procedural map generator -- a physics-first plate-tectonics
-simulation on a global lat/lon raster, projected onto the hex grid and refined by
+placement, and the full procedural map generator -- a plate-tectonics simulation in which
+every plate carries its own lattice of crust, read onto the hex grid and refined by
 climate/river/lake/resource passes.
 
 ## Key files
@@ -43,42 +43,48 @@ climate/river/lake/resource passes.
 - [include/aoc/map/RiverGameplay.hpp](../../../include/aoc/map/RiverGameplay.hpp) --
   river adjacency combat effects.
 
-### Tectonic core (`SphereField` raster)
+### Tectonic core (plates on moving lattices)
 
-Authoritative worldgen state is `SphereField`
-([include/aoc/map/gen/SphereField.hpp:116](../../../include/aoc/map/gen/SphereField.hpp#L116)):
-a 720×360 (0.5°) lat/lon SoA raster -- elevation, crust thickness, continental fraction,
-`plateId`, convergence rate, crust and thermal ages, suture contact, boundary type -- plus the
-solved scalar sea level and the conserved ocean-volume budget. Plates
-([include/aoc/map/gen/Plate.hpp](../../../include/aoc/map/gen/Plate.hpp)) are rigid-motion
-parameterisations (Euler pole + angular velocity) whose footprints live in the raster's
-`plateId`. Continental crust additionally rides as rigid terranes
-([include/aoc/map/gen/Terrane.hpp](../../../include/aoc/map/gen/Terrane.hpp)) on a
-prescribed Wilson-cycle schedule
-([include/aoc/map/gen/WilsonSchedule.hpp](../../../include/aoc/map/gen/WilsonSchedule.hpp)).
+The planet is simulated by `aoc::map::gen::tectonics`
+([include/aoc/map/gen/tectonics/Tectonics.hpp](../../../include/aoc/map/gen/tectonics/Tectonics.hpp)).
+Every plate is a rigid body with a rotation and an angular velocity, and carries its crust on
+a cube-sphere lattice (`SphereGrid`,
+[include/aoc/map/gen/tectonics/SphereGrid.hpp](../../../include/aoc/map/gen/tectonics/SphereGrid.hpp))
+fixed in the plate's own frame, so crust is never resampled while the plate drifts. One
+`Crust` cell ([include/aoc/map/gen/tectonics/Crust.hpp](../../../include/aoc/map/gen/tectonics/Crust.hpp))
+holds thickness, birth time, sediment, a volcanic edifice and the times of its last orogeny,
+arc volcanism, rifting and plume; elevation follows from thickness and sea floor age
+(`crustElevationM`). The whole world is a `TectonicState`
+([include/aoc/map/gen/tectonics/TectonicState.hpp](../../../include/aoc/map/gen/tectonics/TectonicState.hpp)).
 
-Per-epoch physics pass (`stepSpherePhysicsEpoch`,
-[src/map/gen/SphereFieldPhysics.cpp:4525](../../../src/map/gen/SphereFieldPhysics.cpp#L4525)),
-in order: plate-ownership advection (`advectPlateOwnership`,
-[:1183](../../../src/map/gen/SphereFieldPhysics.cpp#L1183)); boundary detection and closing
-rate; convergent thickening; arc volcanism; terrane accretion (`accreteToNeighbours`,
-[:2189](../../../src/map/gen/SphereFieldPhysics.cpp#L2189)); subduction as a
-budget-propagating front (`applySubduction`,
-[:2832](../../../src/map/gen/SphereFieldPhysics.cpp#L2832)); ridge crust reset; continental
-docking (`applyContinentalDocking`,
-[:3192](../../../src/map/gen/SphereFieldPhysics.cpp#L3192)); slab-pull feedback; Wilson
-rifting and plate-contiguity enforcement (same file); Airy isostasy with thermal subsidence
-(`recomputeIsostaticElevationOnRaster`,
-[:3401](../../../src/map/gen/SphereFieldPhysics.cpp#L3401)); the fixed-volume sea level
-(`solveSeaLevelFixedVolume`, [:3848](../../../src/map/gen/SphereFieldPhysics.cpp#L3848));
-surface erosion; plate-list compaction. Per-tile passes run under OpenMP when available.
+One step (`stepTectonics`,
+[src/map/gen/tectonics/Tectonics.cpp](../../../src/map/gen/tectonics/Tectonics.cpp)) runs, in
+order: plate motion (`movePlates`); the phase of the supercontinent cycle (gather, break up,
+disperse); overlaps between plates, where the denser side subducts or two continents collide
+(`resolveContacts`); new sea floor and stretched margins in the gaps (`fillGaps`); mantle
+plumes (`applyPlumes`); sea level, set so that the configured share of the planet is dry
+(`updateSeaLevel`); arcs and Andean thickening (`growArcs`); welding of collided continents
+(`resolveCollisions`); erosion down to a river grade, with the sediment carried to drowned
+shelves and basins (`erodeAndDeposit`); plate velocities from slab pull and the cycle's mantle
+flow (`updateVelocities`); rifting (`riftPlates`). `simulateTectonics` seeds a world
+(`seedWorld`), steps it through the configured cycles and returns a `TectonicWorld` snapshot
+on the world lattice.
+
+The previous raster simulation (`SphereField`, `SphereFieldPhysics`, `Terrane`,
+`WilsonSchedule`, `PostSim`) is still compiled for its two tests, but the generator no longer
+calls it.
 
 ### Generator pipeline (`src/map/MapGenerator.cpp` + `src/map/gen/`)
 
-Craton seeding → initial plate ownership → physics epochs (above) → hex projection
-(bilinear elevation relative to the solved sea level, sub-grid coastal noise via
-[include/aoc/map/gen/Noise.hpp](../../../include/aoc/map/gen/Noise.hpp), footprint-mode
-`boundaryTypeTile`) → `PostSim` (sediment, active/passive margins) → `Thresholds`
+`simulateTectonics` (above) → `chooseMapFrame`
+([include/aoc/map/gen/tectonics/MapFrame.hpp](../../../include/aoc/map/gen/tectonics/MapFrame.hpp),
+turns the planet so that little land lies near the poles or on the map seam) → `samplePlanet`
+([include/aoc/map/gen/PlanetTiles.hpp](../../../include/aoc/map/gen/PlanetTiles.hpp), sixteen
+sub-samples per tile through the map projection, plus coast detail below the lattice's
+resolution) → `publishPlanet`
+([include/aoc/map/gen/PlanetLayers.hpp](../../../include/aoc/map/gen/PlanetLayers.hpp): plates,
+`boundaryTypeTile`, active/passive margins, sediment, crust age, hotspots, the globe raster)
+→ `Thresholds`
 ([src/map/gen/Thresholds.cpp:19](../../../src/map/gen/Thresholds.cpp#L19), land/water cut at
 solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` and the
 biome-subtype layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
@@ -96,16 +102,16 @@ backstop, and the Fair-mode quadrant balance) → chokepoints.
 ## Internal structure
 
 Top-level files own grid storage/geometry/gameplay; `gen/` holds the worldgen pipeline as
-one header/source pair per stage (33 sources) sharing a `MapGenContext`. Verification
-tooling: `AOC_SPHEREPHYS_TRACE`, `AOC_DUMP_THRESHOLD`, `AOC_DUMP_MARGINS`,
-`AOC_DUMP_OROGENY` env diagnostics; `tools/mapgen_metrics.py` with committed per-phase
+one header/source pair per stage (28 sources), and `gen/tectonics/` the plate simulation (12
+sources). Verification tooling: `AOC_DUMP_LAKES` and `AOC_DUMP_SHELF` env diagnostics;
+`tools/mapgen_metrics.py` with committed per-phase
 baselines under `tools/mapgen_baselines/`.
 
 ## Core types
 
 `MapGenerator` -- [include/aoc/map/MapGenerator.hpp](../../../include/aoc/map/MapGenerator.hpp);
-`SphereField` -- [include/aoc/map/gen/SphereField.hpp:116](../../../include/aoc/map/gen/SphereField.hpp#L116);
-`Plate` -- [include/aoc/map/gen/Plate.hpp](../../../include/aoc/map/gen/Plate.hpp);
+`TectonicState`, `Plate` -- [include/aoc/map/gen/tectonics/TectonicState.hpp](../../../include/aoc/map/gen/tectonics/TectonicState.hpp);
+`Crust` -- [include/aoc/map/gen/tectonics/Crust.hpp](../../../include/aoc/map/gen/tectonics/Crust.hpp);
 `HexGrid` -- [include/aoc/map/HexGrid.hpp](../../../include/aoc/map/HexGrid.hpp).
 
 ```mermaid
@@ -113,19 +119,21 @@ classDiagram
   class MapGenerator {
     +generate(Config, HexGrid)
   }
-  class SphereField {
-    +surfaceElevationM
-    +continentalFraction
-    +plateId
+  class TectonicState {
+    +plates
+    +crust
     +seaLevelM
-    +bilinearSample()
-    +peakSample()
-    +boundaryTypeMode()
+    +timeMy
   }
   class Plate {
-    +eulerPoleLatDeg
-    +angularVelDeg
-    +mergesAbsorbed
+    +worldFromPlate
+    +omega
+    +crustAt
+  }
+  class Crust {
+    +thicknessKm
+    +birthMy
+    +type
   }
   class HexGrid {
     +terrain(idx)
@@ -133,10 +141,10 @@ classDiagram
     +boundaryTypeTile(idx)
     +visitLayers(fn)
   }
-  MapGenerator --> SphereField : simulates
-  MapGenerator --> Plate : moves via Euler poles
-  MapGenerator --> HexGrid : projects onto
-  SphereField --> Plate : plateId indexes
+  MapGenerator --> TectonicState : simulates
+  TectonicState --> Plate : moves
+  Plate --> Crust : carries on its lattice
+  MapGenerator --> HexGrid : samples onto
 ```
 
 <!-- arch-doc: state-machines=none; ResourcePlacementMode and BrushMode are configuration enums, never transitioned -->

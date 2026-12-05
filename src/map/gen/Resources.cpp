@@ -42,8 +42,8 @@ void MapGenerator::placeGeologyResources(const Config& config, HexGrid& grid, ao
     // the HexGrid -- those have been zero-filled since the sphere
     // rewrite, so every tile silently read BoundaryType::None and the
     // boundary-driven placement below was dead. 2026-07-05: classify
-    // from the boundaryTypeTile layer projected off the SphereField
-    // raster (the physics' own convergent/divergent/transform state).
+    // from the boundaryTypeTile layer read off the simulated planet
+    // (the physics' own convergent/divergent/transform state).
     const std::vector<float>& realLandFr   = grid.plateLandFrac();
     const std::vector<uint8_t>& realRock   = grid.rockType();
     const std::vector<uint8_t>& realMargin = grid.marginType();

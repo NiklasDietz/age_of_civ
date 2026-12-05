@@ -574,8 +574,8 @@ ErrorCode Application::initialize(const Config& config) {
 
     // -- HTTP debug API. Localhost-only, JSON over HTTP, same
     // information surface as the file watcher above plus richer
-    // query routes (single plate, single tile, single SphereField
-    // cell). Handlers run on cpp-httplib worker threads; every grid
+    // query routes (single plate, single tile). Handlers run on
+    // cpp-httplib worker threads; every grid
     // read goes through the immutable snapshot published by the main
     // thread (`debugGridSnapshot`), never through `m_hexGrid`, whose
     // buffers are reallocated by regen/load/reset on the main thread. --
@@ -647,25 +647,17 @@ ErrorCode Application::initialize(const Config& config) {
         },
         "idx=N");
 
-    // GET /constants -- current physics tunables snapshot. Read-only
-    // for v1; mutation arrives with /sim/set-constant in a later
-    // phase.
-    this->m_debugServer->routeJson(
-        aoc::debug::DebugServer::Method::Get, "/constants", [](const auto&, const auto&) -> std::string {
-            std::ostringstream o;
-            o << "{\"K_THICKEN\":250.0"
-              << ",\"K_EROSION\":0.034"
-              << ",\"MAX_OMEGA_DEG_PER_MY\":0.15"
-              << ",\"SLAB_PULL_GAIN\":0.125"
-              << ",\"MAX_FRAC_PER_EPOCH\":0.10"
-              << ",\"MY_PER_EPOCH_TARGET\":50"
-              << ",\"DEFAULT_TECTONIC_TOTAL_MY\":3000"
-              << ",\"HOTSPOT_RADIUS_DEG\":1.5"
-              << ",\"HOTSPOT_COUNT_RANGE\":[2,4]"
-              << ",\"_note\":\"v1 read-only mirror; live tuning in later phase\""
-              << "}";
-            return o.str();
-        });
+    // GET /constants -- the generator's time constants.
+    this->m_debugServer->routeJson(aoc::debug::DebugServer::Method::Get, "/constants",
+                                   [](const auto&, const auto&) -> std::string {
+                                       std::ostringstream o;
+                                       o << "{\"MY_PER_EPOCH_TARGET\":"
+                                         << aoc::map::MapGenerator::MY_PER_EPOCH_TARGET
+                                         << ",\"DEFAULT_TECTONIC_TOTAL_MY\":"
+                                         << aoc::map::MapGenerator::DEFAULT_TECTONIC_TOTAL_MY
+                                         << "}";
+                                       return o.str();
+                                   });
 
     // POST /dump/plates?path=PATH -- writes per-plate CSV to path
     // (confined to <cwd>/dumps; see resolveDumpTarget).

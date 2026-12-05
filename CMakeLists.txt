@@ -90,11 +90,6 @@ if(AOC_DIAG_IR)
     add_compile_definitions(AOC_DIAG_IR=1)
 endif()
 
-# The SphereField (720x360 lat/lon) physics epoch loop is the only
-# motion/crust mechanism and runs unconditionally. The old
-# AOC_PHYSICS_ON_SPHEREFIELD toggle was retired 2026-07-05 when the
-# legacy 2D plate machinery it fell back to was deleted.
-
 # AddressSanitizer + LeakSanitizer for build_dbg. Gate via -DAOC_ENABLE_ASAN=ON
 # at configure time. Combine with `ASAN_OPTIONS=suppressions=$PWD/asan_suppressions.txt`
 # at runtime. Active across every target via CMAKE_*_FLAGS so static libs link in.
@@ -1113,6 +1108,7 @@ if(AOC_BUILD_TESTS)
         test_tectonics_lattice
         test_tectonics_simulation
         test_planet_tiles
+        test_crust_isostasy
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,

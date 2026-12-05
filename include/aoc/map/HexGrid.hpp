@@ -718,10 +718,10 @@ public:
         this->m_plateMergesAbsorbed = std::move(v);
     }
 
-    /// Snapshot of the authoritative `SphereField::surfaceElevationM`
-    /// raster (720 lon * 360 lat, row-major, latitude is the slow axis)
-    /// captured at the end of map generation. Renderer reads this for
-    /// the elevation overlay.
+    /// The planet's elevation in metres on a latitude-longitude raster (720 lon *
+    /// 360 lat, row-major, latitude is the slow axis), written by
+    /// gen::publishPlanet at the end of the plate simulation. The globe view
+    /// reads it.
     [[nodiscard]] const std::vector<float>& sphereFieldElevationSnapshot() const {
         return this->m_sphereFieldElevationSnapshot;
     }
@@ -749,11 +749,11 @@ public:
         }
     }
 
-    /// Per-tile plate-boundary type projected from the SphereField
-    /// raster (0 none, 1 convergent, 2 divergent, 3 transform),
-    /// footprint-aggregated at projection time so the raster's 1-cell
-    /// boundary lines survive hex downsampling. Drives active/passive
-    /// margin classification (PostSim), boundary-driven resource
+    /// Per-tile plate-boundary type read off the simulated planet
+    /// (0 none, 1 convergent, 2 divergent, 3 transform): the commonest
+    /// kind among the tile's sub-samples, so one-cell boundary lines
+    /// survive hex downsampling. Drives active/passive margin
+    /// classification (PlanetLayers), boundary-driven resource
     /// placement (Resources), and arc-volcanism/seismic-hazard markers
     /// (EarthSystem). Not serialized (matches plateId).
     [[nodiscard]] uint8_t boundaryTypeTile(int32_t index) const {
@@ -797,7 +797,7 @@ public:
 
     /// Per-tile margin classification: 0 = interior, 1 = active margin
     /// (arc/trench, narrow shelf), 2 = passive margin (sediment-rich, wide
-    /// shelf). PostSim.cpp writes nearConvergent ? 1 : 2.
+    /// shelf). Written by gen::publishPlanet.
     [[nodiscard]] const std::vector<uint8_t>& marginType() const { return this->m_marginType; }
     void setMarginType(std::vector<uint8_t> v) { this->m_marginType = std::move(v); }
 
@@ -861,7 +861,7 @@ private:
     std::vector<std::pair<float, float>> m_plateCenter;
     std::vector<float> m_plateLandFrac;
     std::vector<int32_t> m_plateMergesAbsorbed;
-    /// SphereField surfaceElevationM snapshot (720 x 360, row-major).
+    /// The planet's elevation raster for the globe view (720 x 360, row-major).
     std::vector<float> m_sphereFieldElevationSnapshot;
     /// Latitude (deg, north positive) at the centre of each grid row,
     /// derived from the active projection. Empty on grids built without one.

@@ -20,11 +20,11 @@ force, so the turn processor, the AI, the UI and the save file see one list.
 
 **map** stores the hex tile grid as parallel SoA arrays and provides coordinate math,
 terrain definitions, fog of war, pathfinding, start placement shared by the game and the
-headless tool, and a physics-first plate-tectonics map generator: a 720×360 lat/lon raster
-simulation (rigid-plate advection, terranes riding their plates on a prescribed Wilson-cycle
-schedule, subduction fronts, continental docking, plate-contiguity enforcement, Airy isostasy
-with oceanic thermal subsidence, and a fixed-ocean-volume sea level) projected onto the hex
-grid and refined by margin, relief, climate, river, lake and resource placement passes.
+headless tool, and a plate-tectonics map generator: rigid plates that each carry a lattice
+of crust through supercontinent cycles (subduction, continental collision and welding,
+rifting, arc growth, Airy isostasy with sea floor subsidence, erosion to a river grade and a
+sea level set by the dry share of the planet), read onto the hex
+grid and refined by relief, climate, river, lake and resource placement passes.
 
 **simulation** is the game's domain layer: 24 sub-modules covering AI decision-making,
 economy/trade, diplomacy, city management, unit combat and orders, technology, religion,

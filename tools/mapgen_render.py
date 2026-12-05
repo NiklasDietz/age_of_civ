@@ -82,7 +82,7 @@ RIVER_RGB = (0x2C, 0x7B, 0xFF)
 HEX_DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
 RIVER_MASK_BITS = 6
 
-# Raster geometry, from SphereField (include/aoc/map/gen/SphereField.hpp).
+# Raster geometry, from GLOBE_RASTER_COLUMNS/ROWS (include/aoc/map/gen/PlanetLayers.hpp).
 RASTER_LON_CELLS = 720
 RASTER_LAT_CELLS = 360
 RASTER_CELL_DEG = 0.5

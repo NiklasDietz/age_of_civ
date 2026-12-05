@@ -455,9 +455,9 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                 continue;
             }
 
-            // Mountain: orogeny[] is 1.0 exactly where the world-frame elevation
-            // pass found the tile's peak SphereField sample above
-            // MOUNTAIN_THRESHOLD_M, so the decision is already made upstream and
+            // Mountain: orogeny[] is 1.0 exactly where MapGenerator found the
+            // tile's peak height above MOUNTAIN_PEAK_M, so the decision is
+            // already made upstream and
             // this is a straight relabel. The percentile gate that used to
             // participate here is gone, which is why the pass no longer takes a
             // mountain threshold or a mountain-elevation array.

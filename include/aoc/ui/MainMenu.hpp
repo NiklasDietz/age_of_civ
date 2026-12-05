@@ -63,17 +63,14 @@ struct GameSetupConfig {
     int32_t maxTurns          = 1000;                 ///< User-selectable turn limit
     /// Continents-only generation knobs.
     ///
-    /// `tectonicTotalMy` is the total simulated geological time in
-    /// millions of years. Default 3000 My (3 Gy) covers ~5 Wilson
-    /// supercontinent cycles (Anderson 2007). The generator converts
-    /// internally to an epoch count using
-    /// `MapGenerator::MY_PER_EPOCH_TARGET`.
+    /// `tectonicTotalMy` is the nominal geological time in millions of
+    /// years; every 500 My is one supercontinent cycle.
     ///
-    /// `landPlateCount` caps how many continental plates seed the
-    /// initial state. `mapSeed` is the deterministic RNG seed; same
+    /// `landPlateCount` is the number of continents the world starts
+    /// with. `mapSeed` is the deterministic RNG seed; same
     /// seed + same parameters → same world. `mapSeed == 0` means
     /// "auto" (a fresh random seed is picked at game start).
-    int32_t tectonicTotalMy = 3000;
+    int32_t tectonicTotalMy = aoc::map::MapGenerator::DEFAULT_TECTONIC_TOTAL_MY;
     int32_t landPlateCount  = 7; ///< Earth has ~7 major plates
     uint32_t mapSeed        = 0;
 };

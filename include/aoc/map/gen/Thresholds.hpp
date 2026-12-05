@@ -38,9 +38,8 @@ struct ThresholdResult {
 /// (more water), negative lowers (more land). Range conventionally
 /// [-1.0, +1.0]; one unit shifts the cut by 0.20 in unitless elevation
 /// = 1000 m of vertical sea-level change. The physical sea level
-/// itself is solved upstream from the conserved ocean volume
-/// (SphereField::seaLevelM); elevationMap arrives already relative to
-/// it, so the default cut is exactly 0.
+/// itself is solved upstream by the plate simulation; elevationMap
+/// arrives already relative to it, so the default cut is exactly 0.
 void runThresholdComputation(HexGrid& grid, float seaLevelDelta,
                              const std::vector<float>& elevationMap, ThresholdResult& out);
 

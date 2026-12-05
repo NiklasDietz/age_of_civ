@@ -1,5 +1,7 @@
 # Physics-first plate-tectonic rewrite
 
+**Superseded 2026-12-05.** The map generator now runs the plate simulation in `src/map/gen/tectonics/` (see `docs/architecture/components/map.md`); the raster simulation described here is no longer called. Kept as the record of that design.
+
 Started 2026-05-06. Replaces the OLD Voronoi-era plate-tectonic + continent-creation pipeline with a real physics simulation on a global lat/lon raster (`SphereField`) at 0.5 deg resolution.
 
 This document is the canonical reference. Obsolete intermediate snapshots are archived under `docs/archive/`: `SPHERE_MIGRATION.md`, `PHYSICS_REWRITE_CONTINUE.md` (P7 archive 2026-05-06).

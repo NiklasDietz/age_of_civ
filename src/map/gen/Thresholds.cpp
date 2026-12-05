@@ -22,11 +22,8 @@ void runThresholdComputation(HexGrid& grid, float seaLevelDelta,
     const int32_t totalTiles = grid.tileCount();
 
     // Sea-level cut. elev[i] is the unitless surface elevation produced
-    // by MapGenerator from SphereField surfaceElevationM / 5000 m:
-    // positive = above sea level, negative = below. The slope-based
-    // erosion law (SphereFieldPhysics) preserves continental shields at
-    // their physical steady state and the rigid mantle-datum
-    // calibration in PhysicsConstants pins zero at the modern mean.
+    // by MapGenerator from the planet's tile heights / 5000 m:
+    // positive = above sea level, negative = below.
     //
     // `seaLevelDelta` (user-controllable creator slider) shifts the cut
     // away from zero: + raises sea level (more water), - lowers (more
@@ -83,8 +80,8 @@ void runThresholdComputation(HexGrid& grid, float seaLevelDelta,
 
     // 2026-07-27: the `mountainElev` array, the `mountainThreshold` scalar and
     // the `mapType` parameter were removed together. Mountains are decided
-    // upstream, where the world-frame elevation pass compares each tile's peak
-    // SphereField sample against MOUNTAIN_THRESHOLD_M; the percentile cutoff
+    // upstream, where MapGenerator compares each tile's peak height against
+    // MOUNTAIN_PEAK_M; the percentile cutoff
     // those fields fed has not existed for some time. What was left was a full
     // per-tile copy of `elevationMap` plus a coastal-ridge bias loop that no
     // translation unit read, a scalar hard-assigned 0, and a `mapType` branch

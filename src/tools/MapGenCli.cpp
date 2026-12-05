@@ -19,7 +19,7 @@
 #include "aoc/map/StartPlacement.hpp"
 #include "aoc/map/LandmassMetrics.hpp"
 #include "aoc/map/Terrain.hpp"
-#include "aoc/map/gen/SphereField.hpp"
+#include "aoc/map/gen/PlanetLayers.hpp"
 #include "aoc/map/gen/SphereGeometry.hpp"
 
 #include <algorithm>
@@ -227,13 +227,15 @@ void writeCsv(const aoc::map::HexGrid& grid, const std::string& path) {
     }
 }
 
-/// Writes the sphere-field elevation raster as raw little-endian float32, row-major.
+/// Writes the globe elevation raster as raw little-endian float32, row-major.
 void writeElevationRaster(const std::vector<float>& raster, const std::string& path) {
     static_assert(std::endian::native == std::endian::little,
                   "the raster file format is little-endian float32");
-    if (raster.size() != aoc::map::gen::SphereField::CELL_COUNT) {
+    const std::size_t expected = static_cast<std::size_t>(aoc::map::gen::GLOBE_RASTER_COLUMNS *
+                                                          aoc::map::gen::GLOBE_RASTER_ROWS);
+    if (raster.size() != expected) {
         std::fprintf(stderr, "error: writeElevationRaster: raster has %zu values, expected %zu\n",
-                     raster.size(), aoc::map::gen::SphereField::CELL_COUNT);
+                     raster.size(), expected);
         return;
     }
     std::ofstream out(path, std::ios::binary);
@@ -245,7 +247,7 @@ void writeElevationRaster(const std::vector<float>& raster, const std::string& p
     out.write(reinterpret_cast<const char*>(raster.data()),
               static_cast<std::streamsize>(raster.size() * sizeof(float)));
     std::printf("wrote %s (%dx%d float32 elevation raster, metres)\n", path.c_str(),
-                aoc::map::gen::SphereField::LON_CELLS, aoc::map::gen::SphereField::LAT_CELLS);
+                aoc::map::gen::GLOBE_RASTER_COLUMNS, aoc::map::gen::GLOBE_RASTER_ROWS);
     const auto [lowest, highest] = std::minmax_element(raster.begin(), raster.end());
     std::printf("elevation raster range: min %.1f m, max %.1f m\n",
                 static_cast<double>(*lowest), static_cast<double>(*highest));
@@ -311,12 +313,11 @@ void usage(const char* prog) {
                  "                       PATH. Consumed by tools/run_diagnostic_matrix.sh.\n"
                  "  --frames             re-run once per epoch and write per-epoch\n"
                  "                       plate-glyph maps plus a concatenated animation.\n"
-                 "  --stop-epoch N       halt the tectonic sim after N epochs. Use to\n"
-                 "                       inspect an early state in one run instead of\n"
-                 "                       the O(n^2) --frames sweep. Elevation-derived\n"
-                 "                       layers are not comparable across different N\n"
-                 "                       (sea level is re-solved each epoch); plate\n"
-                 "                       ownership and continental fraction are.\n"
+                 "  --stop-epoch N       halt the plate simulation after N epochs of\n"
+                 "                       50 My. Use to inspect an early state in one run\n"
+                 "                       instead of the O(n^2) --frames sweep. The map\n"
+                 "                       is turned afresh for every N, so positions are\n"
+                 "                       not comparable across different N.\n"
                  "  --serve-http         HTTP inspection server on 127.0.0.1:<port>.\n"
                  "  --players N[,N...]   for each player count, choose starts as the game\n"
                  "                       does and print a [resgeo] line on stderr: the\n"
@@ -325,8 +326,7 @@ void usage(const char* prog) {
                  "                       C fewest luxury types, D1 copper or iron at every\n"
                  "                       start, D2 horses share, E complementary pairs).\n"
                  "\n"
-                 "Trace env vars: AOC_SPHEREPHYS_TRACE, AOC_ADVECT_TRACE,\n"
-                 "                AOC_DUMP_THRESHOLD, AOC_DUMP_MARGINS.\n",
+                 "Trace env vars: AOC_DUMP_LAKES, AOC_DUMP_SHELF.\n",
                  prog);
 }
 
@@ -341,10 +341,7 @@ int main(int argc, char* argv[]) {
     // output at any thread count. Neither reproduces now: aoc_simulate at
     // OMP_NUM_THREADS=16 and =1 produce bit-identical tile dumps, and three
     // identical aoc_mapgen runs hash identically. But one A/B comparison does
-    // not refute a data race, and there IS a real thread-count sensitivity
-    // still in the pipeline -- PostSim.cpp's sediment accumulation sums
-    // per-thread buffers in buffer order, so its float total depends on
-    // omp_get_max_threads(). The pin therefore stays as cheap insurance until
+    // not refute a data race. The pin therefore stays as cheap insurance until
     // a thread-sweep determinism test covers the whole generator.
     //
     // setenv affects child processes but not the in-process OpenMP runtime

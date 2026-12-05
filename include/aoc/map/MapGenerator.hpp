@@ -100,7 +100,7 @@ public:
         /// selectable for tests that specifically want a non-wrapping grid.
         MapTopology topology = MapTopology::Cylindrical;
         /// Sphere → rectangle projection used to map hex tiles back to
-        /// lat/lon when sampling SphereField state.
+        /// lat/lon when sampling the simulated planet.
         ///
         /// Default Lambert cylindrical equal-area, because it is the only
         /// option under which a tile COUNT is proportional to planet AREA --
@@ -115,28 +115,13 @@ public:
         /// selectable from the Continent Creator UI.
         gen::MapProjection projection   = gen::MapProjection::LambertCylindricalEqualArea;
         ResourcePlacementMode placement = ResourcePlacementMode::Realistic;
-        /// Continents-only knobs.
-        ///
-        /// `tectonicTotalMy` sets the total simulated geological time
-        /// in millions of years. Default 3000 My (3 Gy) covers ~5
-        /// Wilson supercontinent cycles (Anderson 2007 estimates the
-        /// average cycle period at ~500-700 My). 0 = use built-in
-        /// default. The generator converts internally:
-        ///   EPOCHS = round(tectonicTotalMy / MY_PER_EPOCH_TARGET)
-        /// where MY_PER_EPOCH_TARGET = 50 My (substep size; large enough
-        /// to keep sim fast, small enough that the slope-based stream-power
-        /// erosion (K_EROSION_M_PER_MY_PER_SLOPE, SphereFieldPhysics.cpp)
-        /// stays well-conditioned per step).
+        /// Nominal geological time in My; every 500 My is one supercontinent cycle, 0 = default.
         int32_t tectonicTotalMy = 0;
-        /// Internal: epoch count derived from `tectonicTotalMy`. Set
-        /// only if you need to override directly (legacy paths).
+        /// Overrides `tectonicTotalMy` with this many steps of MY_PER_EPOCH_TARGET when positive.
         int32_t tectonicEpochs = 0;
-        /// `landPlateCount` caps the initial continental plate seeds.
-        /// 0 = use Müller 2022-derived statistics-driven count.
+        /// Continents the world starts with; 0 lets the simulation draw six to nine.
         int32_t landPlateCount = 0;
-        /// Stepper hook: if >0, the sim halts after this many epochs
-        /// have run. Used by the Continent Creator scrubber to render
-        /// intermediate states. 0 = run the full sim.
+        /// Ends the simulation after this many steps of MY_PER_EPOCH_TARGET; 0 runs it all.
         int32_t runEpochsLimit = 0;
         // DEBT: driftFraction is dead since the legacy 2D plate motion
         // was deleted (2026-07-05 phase 1) -- raster advection uses the
@@ -157,9 +142,7 @@ public:
         int32_t climatePhase = 0;
         // seaLevelDelta: creative sea-level slider, applied as a shift
         // of the final land/water cut in Thresholds (one unit = 1000 m
-        // of stand). The physical sea level itself is solved from the
-        // conserved ocean volume each epoch (SphereField::seaLevelM);
-        // the climate phase perturbs that volume.
+        // of stand), on top of the stand the climate phase sets.
         float seaLevelDelta = 0.0f;
         // axialTilt in degrees (Earth = 23.5°). Higher = stronger
         // seasonal contrast (wider tropic + polar zones, less temperate).
@@ -173,11 +156,10 @@ public:
         float milankovitchPhase = 0.0f;
     };
 
-    /// Substep size in millions of years per simulation epoch. Total
-    /// sim time = MY_PER_EPOCH_TARGET * tectonicEpochs; 60 epochs covers
-    /// ~3 Gy of geological time (default supercontinent-cycle target).
-    inline static constexpr int32_t MY_PER_EPOCH_TARGET       = 50;
-    inline static constexpr int32_t DEFAULT_TECTONIC_TOTAL_MY = 3000;
+    /// Length in My of one step of `tectonicEpochs` and `runEpochsLimit`.
+    inline static constexpr int32_t MY_PER_EPOCH_TARGET = 50;
+    /// Two supercontinent cycles, so the continents carry old sutures as well as young ranges.
+    inline static constexpr int32_t DEFAULT_TECTONIC_TOTAL_MY = 1000;
 
     /**
      * @brief Generate a complete hex map.
@@ -202,11 +184,10 @@ private:
     /// would drag in initialize() clearing, the Serializer and the save format
     /// for a value that is regenerated from scratch every time.
     struct TerrainFields {
-        /// Unitless surface elevation, `surfaceElevationM / 5000`, relative to
-        /// the mantle datum. Multiply by 5000 for metres.
+        /// Unitless surface elevation relative to sea level; multiply by 5000
+        /// for metres.
         std::vector<float> elevationMap;
-        /// Crustal composition per tile, 0 = pure oceanic, 1 = pure
-        /// continental, sampled from SphereField::continentalFraction.
+        /// Share of the tile that sits on continental crust, 0 to 1.
         std::vector<float> continentalFraction;
         /// Fraction of the tile's raster footprint (0..1) that is water
         /// shallower than the 140 m shelf break, counted per sub-sample BEFORE

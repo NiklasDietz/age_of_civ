@@ -62,7 +62,7 @@ passes; without OpenMP the same loops run serially.
 **Guard:** `find_package(OpenMP)` at `CMakeLists.txt:618`; when found, `aoc_lib` links
 `OpenMP::OpenMP_CXX` and defines `AOC_HAS_OPENMP=1`.
 
-Import sites: [src/map/MapGenerator.cpp](../../src/map/MapGenerator.cpp),
+Import sites:
 [src/map/gen/SphereFieldPhysics.cpp](../../src/map/gen/SphereFieldPhysics.cpp),
 [src/map/gen/PostSim.cpp](../../src/map/gen/PostSim.cpp),
 [src/map/gen/Features.cpp](../../src/map/gen/Features.cpp),
