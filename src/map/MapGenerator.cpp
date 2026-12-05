@@ -198,8 +198,7 @@ void MapGenerator::generate(const Config& config, HexGrid& outGrid) {
     logStage("smooth-coastlines");
     assignFeatures(config, outGrid, rng);
     logStage("assign-features");
-    aoc::Random riverRng(config.seed ^ 0x52495645u); // "RIVE"
-    generateRivers(outGrid, riverRng);
+    generateRivers(config, outGrid, terrainFields.climate);
     logStage("generate-rivers");
     placeNaturalWonders(outGrid, rng);
     logStage("natural-wonders");

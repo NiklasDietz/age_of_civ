@@ -341,12 +341,6 @@ void MapGenerator::assignFeatures(const Config& config, HexGrid& grid, aoc::Rand
                 continue;
             }
 
-            // Desert floodplains (rare)
-            if (terrain == TerrainType::Desert && featureRng.chance(0.03f)) {
-                grid.setFeature(index, FeatureType::Floodplains);
-                continue;
-            }
-
             // Oasis (very rare, desert only)
             if (terrain == TerrainType::Desert && featureRng.chance(0.02f)) {
                 grid.setFeature(index, FeatureType::Oasis);

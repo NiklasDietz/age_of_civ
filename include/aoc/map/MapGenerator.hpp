@@ -222,7 +222,8 @@ private:
     static void assignTerrain(const Config& config, HexGrid& grid, aoc::Random& rng,
                               TerrainFields& outFields);
     static void assignFeatures(const Config& config, HexGrid& grid, aoc::Random& rng);
-    static void generateRivers(HexGrid& grid, aoc::Random& rng);
+    /// Rivers from where the climate's runoff gathers, and floodplain on the desert beside them.
+    static void generateRivers(const Config& config, HexGrid& grid, const gen::TileClimate& climate);
     static void smoothCoastlines(HexGrid& grid, const TerrainFields& fields);
     static void placeNaturalWonders(HexGrid& grid, aoc::Random& rng);
 

@@ -92,8 +92,8 @@ resolution; it also condenses the crust record into a `TileGeology`,
 → `Thresholds`
 ([src/map/gen/Thresholds.cpp:19](../../../src/map/gen/Thresholds.cpp#L19), land/water cut at
 solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` and the
-biome-subtype layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
-and coastal erosion → resources → chokepoints.
+biome-subtype layers → `Lakes` (endorheic basins) → island/lake purges and coastal erosion →
+features → rivers → resources → chokepoints.
 
 Climate (`ClimateBiome`, with the rain from
 [include/aoc/map/gen/Precipitation.hpp](../../../include/aoc/map/gen/Precipitation.hpp)) gives
@@ -105,6 +105,18 @@ Clausius-Clapeyron), rains out over land with Turc-Pike evapotranspiration retur
 loses water on rising ground, dries where its belt sinks and draws in ocean air where it rises.
 The biome is the isotherm band plus the aridity index, Holdridge potential evapotranspiration
 over precipitation: Desert from 4, Plains from 1.6 or below 2 C, Grassland otherwise.
+
+Rivers (`generateRivers`, [src/map/gen/Rivers.cpp](../../../src/map/gen/Rivers.cpp)) run along
+tile sides, over the graph of tile corners
+([include/aoc/map/gen/HexCorners.hpp](../../../include/aoc/map/gen/HexCorners.hpp)). Each land
+tile's runoff (precipitation minus Turc-Pike evapotranspiration, times the tile's area on the
+sphere) is shared among its six corners. `routeDrainage`
+([include/aoc/map/gen/Drainage.hpp](../../../include/aoc/map/gen/Drainage.hpp)) floods up from
+the corners that touch water or the map edge, lowest level first, so closed hollows fill to their
+spill point and flats drain by the shortest way, and sums the water down the routes. A side is a
+river where its upper corner carries at least 1000 m3/s from a catchment of at least
+200,000 km2, about five tiles. Desert beside a river becomes floodplain. Lakes are outlets: water
+that reaches one ends there.
 
 Minerals come first (`placeMineralDeposits`,
 [include/aoc/map/gen/MineralDeposits.hpp](../../../include/aoc/map/gen/MineralDeposits.hpp)).
@@ -128,7 +140,7 @@ quadrant balance.
 ## Internal structure
 
 Top-level files own grid storage/geometry/gameplay; `gen/` holds the worldgen pipeline as
-one header/source pair per stage (30 sources), and `gen/tectonics/` the plate simulation (12
+one header/source pair per stage (32 sources), and `gen/tectonics/` the plate simulation (12
 sources). Verification tooling: `AOC_DUMP_LAKES`, `AOC_DUMP_SHELF`, `AOC_DUMP_GEOLOGY`
 (the per-tile crust record as CSV, written to the path the variable names) and `AOC_DUMP_CLIMATE`
 (latitude, temperature and precipitation per tile, likewise) env diagnostics;
