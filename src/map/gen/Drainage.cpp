@@ -75,17 +75,89 @@ FloodTree floodFromOutlets(const HexCorners& corners, const DrainageInput& input
     return tree;
 }
 
+/// Each pool's first corner in flood order, where the flood entered it and its water leaves.
+std::vector<int32_t> spillCorners(const std::vector<int32_t>& order, const DrainageInput& input) {
+    std::vector<int32_t> spills(input.poolGain.size(), NO_CORNER);
+    if (input.poolOf.empty()) {
+        return spills;
+    }
+    for (const int32_t corner : order) {
+        const int32_t pool = input.poolOf[static_cast<std::size_t>(corner)];
+        if (pool != NO_POOL && spills[static_cast<std::size_t>(pool)] == NO_CORNER) {
+            spills[static_cast<std::size_t>(pool)] = corner;
+        }
+    }
+    return spills;
+}
+
+/// The routes with every corner of a pool sent straight to the pool's spill corner, unless the
+/// corner is an outlet itself.
+std::vector<int32_t> drainPoolsToSpills(std::vector<int32_t> downstream,
+                                        const std::vector<int32_t>& spills,
+                                        const DrainageInput& input) {
+    for (std::size_t corner = 0; corner < input.poolOf.size(); ++corner) {
+        const int32_t pool = input.poolOf[corner];
+        if (pool == NO_POOL || input.isOutlet[corner] != 0u) {
+            continue;
+        }
+        const int32_t spill = spills[static_cast<std::size_t>(pool)];
+        if (spill != NO_CORNER && spill != static_cast<int32_t>(corner)) {
+            downstream[corner] = spill;
+        }
+    }
+    return downstream;
+}
+
+/// What passes each corner, and what reaches each pool before its gain.
+struct PooledSum {
+    std::vector<float> discharge;
+    std::vector<float> poolInflow;
+};
+
+/// Sums the inflow down the routes, adding each pool's gain at its spill corner and passing on
+/// nothing below zero there.
+PooledSum sumThroughPools(const Drainage& routes, const DrainageInput& input) {
+    std::vector<int32_t> poolAtSpill(routes.downstream.size(), NO_POOL);
+    for (std::size_t pool = 0; pool < routes.poolSpill.size(); ++pool) {
+        if (routes.poolSpill[pool] != NO_CORNER) {
+            poolAtSpill[static_cast<std::size_t>(routes.poolSpill[pool])] =
+                static_cast<int32_t>(pool);
+        }
+    }
+    PooledSum sum{input.inflow, std::vector<float>(routes.poolSpill.size(), 0.0f)};
+    for (std::vector<int32_t>::const_reverse_iterator it = routes.order.rbegin();
+         it != routes.order.rend(); ++it) {
+        const std::size_t corner = static_cast<std::size_t>(*it);
+        float& passed            = sum.discharge[corner];
+        const int32_t pool       = poolAtSpill[corner];
+        if (pool != NO_POOL) {
+            sum.poolInflow[static_cast<std::size_t>(pool)] = passed;
+            passed = std::max(0.0f, passed + input.poolGain[static_cast<std::size_t>(pool)]);
+        }
+        const int32_t below = routes.downstream[corner];
+        if (below != NO_CORNER) {
+            sum.discharge[static_cast<std::size_t>(below)] += passed;
+        }
+    }
+    return sum;
+}
+
 } // namespace
 
 Drainage routeDrainage(const HexCorners& corners, const DrainageInput& input) {
     assert(input.heightM.size() == corners.count());
     assert(input.isOutlet.size() == corners.count());
     assert(input.inflow.size() == corners.count());
+    assert(input.poolOf.empty() || input.poolOf.size() == corners.count());
     FloodTree tree = floodFromOutlets(corners, input);
     Drainage out;
     out.downstream = std::move(tree.downstream);
     out.order      = std::move(tree.order);
-    out.discharge  = accumulateDownstream(out, input.inflow);
+    out.poolSpill  = spillCorners(out.order, input);
+    out.downstream = drainPoolsToSpills(std::move(out.downstream), out.poolSpill, input);
+    PooledSum sum  = sumThroughPools(out, input);
+    out.discharge  = std::move(sum.discharge);
+    out.poolInflow = std::move(sum.poolInflow);
     return out;
 }
 

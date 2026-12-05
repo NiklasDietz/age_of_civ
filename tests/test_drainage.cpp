@@ -210,3 +210,96 @@ TEST_CASE("an amount summed down the routes counts every corner once at each cor
         CHECK(summed[corner] == doctest::Approx(pathsThrough[corner]));
     }
 }
+
+namespace {
+
+/// Non-zero for every corner joined to an outlet by sides, found breadth first.
+std::vector<uint8_t> reachableFromOutlets(const aoc::map::gen::HexCorners& corners,
+                                          const std::vector<uint8_t>& isOutlet) {
+    std::vector<uint8_t> reached = isOutlet;
+    std::deque<int32_t> frontier;
+    for (std::size_t corner = 0; corner < corners.count(); ++corner) {
+        if (isOutlet[corner] != 0u) {
+            frontier.push_back(static_cast<int32_t>(corner));
+        }
+    }
+    while (!frontier.empty()) {
+        const int32_t corner = frontier.front();
+        frontier.pop_front();
+        for (const int32_t next : corners.neighbors(static_cast<std::size_t>(corner))) {
+            if (next != aoc::map::gen::NO_CORNER && reached[static_cast<std::size_t>(next)] == 0u) {
+                reached[static_cast<std::size_t>(next)] = 1u;
+                frontier.push_back(next);
+            }
+        }
+    }
+    return reached;
+}
+
+/// A plane rising to the east, outlets on the western edge only, and a pool across the whole
+/// grid between x = 6 and x = 9, so everything east of x = 6 must pass the pool.
+struct PoolBoard {
+    Board board;
+    aoc::map::gen::DrainageInput input;
+    float totalWater      = 0.0f;
+    float eastOfPoolStart = 0.0f; ///< Water that falls east of x = 6, pool included.
+
+    explicit PoolBoard(float gain) : input(edgeOutletInput(this->board.corners)) {
+        this->input.poolOf.assign(this->board.corners.count(), aoc::map::gen::NO_POOL);
+        this->input.poolGain = {gain};
+        for (std::size_t corner = 0; corner < this->board.corners.count(); ++corner) {
+            const float x                = this->board.corners.point(corner).x;
+            this->input.heightM[corner]  = 100.0f * x;
+            this->input.isOutlet[corner] = x < 1.0f ? 1u : 0u;
+            this->input.poolOf[corner]   = x > 6.0f && x < 9.0f ? 0 : aoc::map::gen::NO_POOL;
+        }
+        const std::vector<uint8_t> reached =
+            reachableFromOutlets(this->board.corners, this->input.isOutlet);
+        for (std::size_t corner = 0; corner < this->board.corners.count(); ++corner) {
+            const float water          = reached[corner] != 0u ? 1.0f : 0.0f;
+            this->input.inflow[corner] = water;
+            this->totalWater += water;
+            this->eastOfPoolStart += this->board.corners.point(corner).x > 6.0f ? water : 0.0f;
+        }
+    }
+
+    /// Water that reached the outlets.
+    [[nodiscard]] float arrived(const aoc::map::gen::Drainage& drainage) const {
+        float sum = 0.0f;
+        for (std::size_t corner = 0; corner < this->board.corners.count(); ++corner) {
+            sum += this->input.isOutlet[corner] != 0u ? drainage.discharge[corner] : 0.0f;
+        }
+        return sum;
+    }
+};
+
+} // namespace
+
+TEST_CASE("a pool takes in all the water that crosses it and passes it on plus its gain") {
+    // Arrange: the pool loses 10 units.
+    const PoolBoard pool(-10.0f);
+
+    // Act.
+    const aoc::map::gen::Drainage drainage =
+        aoc::map::gen::routeDrainage(pool.board.corners, pool.input);
+
+    // Assert.
+    REQUIRE(drainage.poolSpill.size() == 1);
+    REQUIRE(drainage.poolSpill[0] != aoc::map::gen::NO_CORNER);
+    CHECK(pool.input.poolOf[static_cast<std::size_t>(drainage.poolSpill[0])] == 0);
+    CHECK(drainage.poolInflow[0] == doctest::Approx(pool.eastOfPoolStart));
+    CHECK(pool.arrived(drainage) == doctest::Approx(pool.totalWater - 10.0f));
+}
+
+TEST_CASE("a pool that loses more than reaches it passes nothing on") {
+    // Arrange: the pool loses more than all the water there is.
+    const PoolBoard pool(-1.0e6f);
+
+    // Act.
+    const aoc::map::gen::Drainage drainage =
+        aoc::map::gen::routeDrainage(pool.board.corners, pool.input);
+
+    // Assert: only the water that fell west of the pool arrives.
+    CHECK(drainage.discharge[static_cast<std::size_t>(drainage.poolSpill[0])] == 0.0f);
+    CHECK(pool.arrived(drainage) == doctest::Approx(pool.totalWater - pool.eastOfPoolStart));
+}

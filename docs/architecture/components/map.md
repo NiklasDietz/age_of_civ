@@ -115,8 +115,13 @@ sphere) is shared among its six corners. `routeDrainage`
 the corners that touch water or the map edge, lowest level first, so closed hollows fill to their
 spill point and flats drain by the shortest way, and sums the water down the routes. A side is a
 river where its upper corner carries at least 1000 m3/s from a catchment of at least
-200,000 km2, about five tiles. Desert beside a river becomes floodplain. Lakes are outlets: water
-that reaches one ends there.
+200,000 km2, about five tiles. Desert beside a river becomes floodplain. Every corner of a lake
+drains to the corner where the flood reached it, and the lake passes on there what reaches it
+plus the rain on it less its evaporation (the Holdridge potential), never less than nothing
+(`settleLakes`, [include/aoc/map/gen/LakeBalance.hpp](../../../include/aoc/map/gen/LakeBalance.hpp)).
+A lake that loses more than reaches it keeps only its lowest tiles, as many as its inflow can
+balance, or dries up when that is fewer than four; its dry bed becomes land of its climate's
+biome, and the water is routed again with such lakes as sinks.
 
 Minerals come first (`placeMineralDeposits`,
 [include/aoc/map/gen/MineralDeposits.hpp](../../../include/aoc/map/gen/MineralDeposits.hpp)).
@@ -140,7 +145,7 @@ quadrant balance.
 ## Internal structure
 
 Top-level files own grid storage/geometry/gameplay; `gen/` holds the worldgen pipeline as
-one header/source pair per stage (32 sources), and `gen/tectonics/` the plate simulation (12
+one header/source pair per stage (33 sources), and `gen/tectonics/` the plate simulation (12
 sources). Verification tooling: `AOC_DUMP_LAKES`, `AOC_DUMP_SHELF`, `AOC_DUMP_GEOLOGY`
 (the per-tile crust record as CSV, written to the path the variable names) and `AOC_DUMP_CLIMATE`
 (latitude, temperature and precipitation per tile, likewise) env diagnostics;
