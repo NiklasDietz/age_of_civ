@@ -90,9 +90,7 @@ Cover collide(TectonicState& state, StepEvents& events, const Cover& first, cons
     const Cover& upper    = firstOnTop ? first : second;
     const Cover& lower    = firstOnTop ? second : first;
     Crust& kept           = state.crust[upper.crust];
-    kept.thicknessKm += state.crust[lower.crust].thicknessKm;
-    kept.orogenyMy = state.timeMy;
-    kept.orogeny   = OrogenyKind::Collision;
+    stackCrust(kept, state.crust[lower.crust], state.timeMy);
     events.hits.push_back(StepEvents::Hit{upper.plate, lower.plate, upper.cell, lower.cell});
     destroyCrust(state, lower.crust);
     return upper;

@@ -79,6 +79,37 @@ float climateStandM(int32_t climatePhase) {
     return climatePhase == ICEHOUSE_PHASE ? ICEHOUSE_STAND_M : 0.0f;
 }
 
+/// Writes the crust record of every tile as CSV to the file named by AOC_DUMP_GEOLOGY.
+void dumpGeology(const HexGrid& grid, const gen::TileGeology& geology) {
+    const char* path = std::getenv("AOC_DUMP_GEOLOGY");
+    if (path == nullptr) {
+        return;
+    }
+    std::FILE* file = std::fopen(path, "w");
+    if (file == nullptr) {
+        LOG_WARN("MapGenerator.cpp dumpGeology: cannot open '%s' for writing", path);
+        return;
+    }
+    std::fputs("Col,Row,CrustAgeMy,SedimentM,ArcAgeMy,ArcSpanMy,OrogenyAgeMy,StackedKm,RiftAgeMy,"
+               "PlumeAgeMy,StrataLatitudeSin\n",
+               file);
+    for (std::size_t tile = 0; tile < geology.crustAgeMy.size(); ++tile) {
+        const int32_t index = static_cast<int32_t>(tile);
+        std::fprintf(file, "%d,%d,%.0f,%.0f,%.0f,%.1f,%.0f,%.2f,%.0f,%.0f,%.3f\n",
+                     index % grid.width(), index / grid.width(),
+                     static_cast<double>(geology.crustAgeMy[tile]),
+                     static_cast<double>(geology.sedimentM[tile]),
+                     static_cast<double>(geology.arcAgeMy[tile]),
+                     static_cast<double>(geology.arcSpanMy[tile]),
+                     static_cast<double>(geology.orogenyAgeMy[tile]),
+                     static_cast<double>(geology.stackedKm[tile]),
+                     static_cast<double>(geology.riftAgeMy[tile]),
+                     static_cast<double>(geology.plumeAgeMy[tile]),
+                     static_cast<double>(geology.strataLatitudeSin[tile]));
+    }
+    std::fclose(file);
+}
+
 } // namespace
 
 // ============================================================================
@@ -166,14 +197,15 @@ void MapGenerator::generate(const Config& config, HexGrid& outGrid) {
         placeRandomResources(config, outGrid, rng);
         break;
     case ResourcePlacementMode::Fair:
-        placeGeologyResources(config, outGrid, rng);
+        placeGeologyResources(config, outGrid, terrainFields.geology, rng);
         break;
     case ResourcePlacementMode::Realistic:
     default:
-        placeGeologyResources(config, outGrid, rng);
+        placeGeologyResources(config, outGrid, terrainFields.geology, rng);
         break;
     }
     logStage("resource-placement-DONE");
+    dumpGeology(outGrid, terrainFields.geology);
 
     // Natural fish spots: seed FISH on ShallowWater tiles.
     // Coast terrain is no longer generated; all shallow water is ShallowWater.
@@ -219,6 +251,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
                                            climateStandM(config.climatePhase)};
     const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, layout);
     aoc::map::gen::publishPlanet(world, layout, tiles, grid);
+    outFields.geology = tiles.geology;
 
     const std::size_t tileCount = static_cast<std::size_t>(grid.tileCount());
     std::vector<float> elevationMap(tileCount);

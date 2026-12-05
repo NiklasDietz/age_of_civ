@@ -38,6 +38,7 @@ constexpr float WARP_WAVELENGTH_TILES = 8.0f;
 constexpr int32_t WARP_OCTAVES        = 3;
 
 constexpr std::size_t BOUNDARY_KINDS = 4;
+constexpr float MIN_SITED_M          = 1.0f; // less sediment than this tells no latitude
 
 /// One sub-sample of a tile: where it is, the world cell it hit and its height.
 struct Sample {
@@ -58,11 +59,17 @@ PlanetTiles emptyTiles(std::size_t tileCount) {
     tiles.peakM.assign(tileCount, OFF_MAP_DEPTH_M);
     tiles.continentalShare.assign(tileCount, 0.0f);
     tiles.shelfShare.assign(tileCount, 0.0f);
-    tiles.crustAgeMy.assign(tileCount, 0.0f);
-    tiles.sedimentM.assign(tileCount, 0.0f);
-    tiles.arcAgeMy.assign(tileCount, NO_EVENT_MY);
     tiles.plate.assign(tileCount, NO_TILE_PLATE);
     tiles.boundary.assign(tileCount, static_cast<uint8_t>(tectonics::BoundaryKind::None));
+    tiles.geology.crustAgeMy.assign(tileCount, 0.0f);
+    tiles.geology.sedimentM.assign(tileCount, 0.0f);
+    tiles.geology.arcAgeMy.assign(tileCount, NO_EVENT_MY);
+    tiles.geology.arcSpanMy.assign(tileCount, 0.0f);
+    tiles.geology.orogenyAgeMy.assign(tileCount, NO_EVENT_MY);
+    tiles.geology.stackedKm.assign(tileCount, 0.0f);
+    tiles.geology.riftAgeMy.assign(tileCount, NO_EVENT_MY);
+    tiles.geology.plumeAgeMy.assign(tileCount, NO_EVENT_MY);
+    tiles.geology.strataLatitudeSin.assign(tileCount, 0.0f);
     return tiles;
 }
 
@@ -170,12 +177,47 @@ void writeCrust(const tectonics::TectonicWorld& world, const TileSamples& tile,
         sedimentSum += crust.sedimentM;
         arcAge = std::min(arcAge, eventAgeMy(world, crust.arcMy));
     }
-    const float count                 = static_cast<float>(tile.count);
-    const std::size_t major           = 2 * kindCount[1] >= tile.count ? 1u : 0u;
-    tiles.continentalShare[tileIndex] = static_cast<float>(kindCount[1]) / count;
-    tiles.crustAgeMy[tileIndex]       = ageSum[major] / static_cast<float>(kindCount[major]);
-    tiles.sedimentM[tileIndex]        = sedimentSum / count;
-    tiles.arcAgeMy[tileIndex]         = arcAge;
+    const float count                   = static_cast<float>(tile.count);
+    const std::size_t major             = 2 * kindCount[1] >= tile.count ? 1u : 0u;
+    tiles.continentalShare[tileIndex]   = static_cast<float>(kindCount[1]) / count;
+    tiles.geology.crustAgeMy[tileIndex] = ageSum[major] / static_cast<float>(kindCount[major]);
+    tiles.geology.sedimentM[tileIndex]  = sedimentSum / count;
+    tiles.geology.arcAgeMy[tileIndex]   = arcAge;
+}
+
+/// What built and broke the tile's crust: the latest of each kind of event, and the mean pile.
+void writeHistory(const tectonics::TectonicWorld& world, const TileSamples& tile,
+                  std::size_t tileIndex, TileGeology& geology) {
+    float arcSpanSum = 0.0f;
+    float stackedSum = 0.0f;
+    for (std::size_t index = 0; index < tile.count; ++index) {
+        const tectonics::Crust& crust = world.surface[tile.samples[index].cell];
+        arcSpanSum += crust.arcSpanMy;
+        stackedSum += crust.stackedKm;
+        geology.orogenyAgeMy[tileIndex] =
+            std::min(geology.orogenyAgeMy[tileIndex], eventAgeMy(world, crust.orogenyMy));
+        geology.riftAgeMy[tileIndex] =
+            std::min(geology.riftAgeMy[tileIndex], eventAgeMy(world, crust.riftMy));
+        geology.plumeAgeMy[tileIndex] =
+            std::min(geology.plumeAgeMy[tileIndex], eventAgeMy(world, crust.plumeMy));
+    }
+    geology.arcSpanMy[tileIndex] = arcSpanSum / static_cast<float>(tile.count);
+    geology.stackedKm[tileIndex] = stackedSum / static_cast<float>(tile.count);
+}
+
+/// The latitude at which the tile's sediment settled, read against the map's pole.
+void writeStrataLatitude(const tectonics::TectonicWorld& world, const TileLayout& layout,
+                         const TileSamples& tile, std::size_t tileIndex, TileGeology& geology) {
+    Vec3 settled{0.0f, 0.0f, 0.0f};
+    Vec3 here{0.0f, 0.0f, 0.0f};
+    for (std::size_t index = 0; index < tile.count; ++index) {
+        settled = tectonics::add(settled, world.surface[tile.samples[index].cell].strataSite);
+        here    = tectonics::add(here, tile.samples[index].position);
+    }
+    const Vec3 pole  = tectonics::rotate(layout.worldFromMap, Vec3{0.0f, 0.0f, 1.0f});
+    const bool sited = tectonics::length(settled) > MIN_SITED_M;
+    geology.strataLatitudeSin[tileIndex] =
+        tectonics::dot(pole, tectonics::normalized(sited ? settled : here));
 }
 
 /// The plate under most of the tile, and the commonest kind of plate boundary inside it.
@@ -232,6 +274,8 @@ PlanetTiles samplePlanet(const tectonics::TectonicWorld& world, const TileLayout
             addCoastDetail(world, layout, tile);
             writeHeights(tile, tileIndex, tiles);
             writeCrust(world, tile, tileIndex, tiles);
+            writeHistory(world, tile, tileIndex, tiles.geology);
+            writeStrataLatitude(world, layout, tile, tileIndex, tiles.geology);
             writePlate(world, tile, tileIndex, tiles);
         }
     }

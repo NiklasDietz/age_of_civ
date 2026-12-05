@@ -163,8 +163,8 @@ TEST_CASE("a tile inside the continent is land at the continent's height") {
     CHECK(tiles.peakM[tile] == doctest::Approx(LAND_HEIGHT_M));
     CHECK(tiles.continentalShare[tile] == 1.0f);
     CHECK(tiles.shelfShare[tile] == 0.0f);
-    CHECK(tiles.crustAgeMy[tile] == doctest::Approx(NOW_MY - CRATON_BIRTH_MY));
-    CHECK(tiles.sedimentM[tile] == doctest::Approx(SEDIMENT_M));
+    CHECK(tiles.geology.crustAgeMy[tile] == doctest::Approx(NOW_MY - CRATON_BIRTH_MY));
+    CHECK(tiles.geology.sedimentM[tile] == doctest::Approx(SEDIMENT_M));
     CHECK(tiles.plate[tile] == CONTINENT_PLATE);
 }
 
@@ -177,8 +177,8 @@ TEST_CASE("a tile far from the continent is deep sea on the ocean plate") {
     CHECK(tiles.elevationM[tile] == doctest::Approx(SEA_DEPTH_M));
     CHECK(tiles.continentalShare[tile] == 0.0f);
     CHECK(tiles.shelfShare[tile] == 0.0f);
-    CHECK(tiles.crustAgeMy[tile] == doctest::Approx(NOW_MY - OCEAN_BIRTH_MY));
-    CHECK(tiles.arcAgeMy[tile] == aoc::map::gen::NO_EVENT_MY);
+    CHECK(tiles.geology.crustAgeMy[tile] == doctest::Approx(NOW_MY - OCEAN_BIRTH_MY));
+    CHECK(tiles.geology.arcAgeMy[tile] == aoc::map::gen::NO_EVENT_MY);
     CHECK(tiles.plate[tile] == OCEAN_PLATE);
     CHECK(tiles.boundary[tile] ==
           static_cast<uint8_t>(aoc::map::gen::tectonics::BoundaryKind::None));
@@ -221,7 +221,7 @@ TEST_CASE("a tile reports the time since the last arc volcanism under it") {
 
     const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, plainLayout());
 
-    CHECK(tiles.arcAgeMy[static_cast<std::size_t>(CENTRE_TILE)] ==
+    CHECK(tiles.geology.arcAgeMy[static_cast<std::size_t>(CENTRE_TILE)] ==
           doctest::Approx(NOW_MY - ARC_MY));
 }
 
@@ -325,4 +325,50 @@ TEST_CASE("publishing places one hotspot per plume and fills the globe raster") 
                                                         aoc::map::gen::GLOBE_RASTER_COLUMNS / 2);
     CHECK(raster[middle] == doctest::Approx(LAND_HEIGHT_M));
     CHECK(raster.front() == doctest::Approx(SEA_DEPTH_M)); // south pole, antimeridian
+}
+
+TEST_CASE("a tile reads the history of the crust under it") {
+    aoc::map::gen::tectonics::TectonicWorld world = equatorWorld();
+    for (aoc::map::gen::tectonics::Crust& crust : world.surface) {
+        crust.arcSpanMy = 40.0f;
+        crust.stackedKm = 6.0f;
+        crust.orogenyMy = NOW_MY - 70.0f;
+        crust.riftMy    = NOW_MY - 20.0f;
+    }
+
+    const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, plainLayout());
+
+    const std::size_t tile = static_cast<std::size_t>(CENTRE_TILE);
+    CHECK(tiles.geology.arcSpanMy[tile] == doctest::Approx(40.0f));
+    CHECK(tiles.geology.stackedKm[tile] == doctest::Approx(6.0f));
+    CHECK(tiles.geology.orogenyAgeMy[tile] == doctest::Approx(70.0f));
+    CHECK(tiles.geology.riftAgeMy[tile] == doctest::Approx(20.0f));
+    CHECK(tiles.geology.plumeAgeMy[tile] == aoc::map::gen::NO_EVENT_MY);
+}
+
+TEST_CASE("a tile reports the latitude at which its sediment settled, not its own") {
+    constexpr float SETTLED_SIN = 0.8f; // the sediment settled at 53 degrees north
+    aoc::map::gen::tectonics::TectonicWorld world = equatorWorld();
+    for (aoc::map::gen::tectonics::Crust& crust : world.surface) {
+        crust.strataSite = aoc::map::gen::tectonics::scale(
+            aoc::map::gen::Vec3{0.6f, 0.0f, SETTLED_SIN}, crust.sedimentM);
+    }
+
+    const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, plainLayout());
+
+    CHECK(tiles.geology.strataLatitudeSin[static_cast<std::size_t>(CENTRE_TILE)] ==
+          doctest::Approx(SETTLED_SIN));
+}
+
+TEST_CASE("a tile without sited sediment reports its own latitude") {
+    constexpr int32_t NORTHERN_ROW = 4;
+    constexpr float ROW_SIN        = 0.71875f; // row 4 of 32 on an equal-area map
+    constexpr float WARP_ROOM      = 0.12f;    // the map is bent by up to 1.6 tiles
+    const aoc::map::gen::tectonics::TectonicWorld world = equatorWorld();
+
+    const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, plainLayout());
+
+    const std::size_t tile = static_cast<std::size_t>(NORTHERN_ROW * MAP_WIDTH + 32);
+    CHECK(std::abs(tiles.geology.strataLatitudeSin[tile]) ==
+          doctest::Approx(ROW_SIN).epsilon(WARP_ROOM));
 }

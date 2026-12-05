@@ -10,6 +10,7 @@
 
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/gen/SphereGeometry.hpp"
+#include "aoc/map/gen/TileGeology.hpp"
 #include "aoc/core/Random.hpp"
 
 #include <cstdint>
@@ -211,6 +212,8 @@ private:
         std::vector<float> shelfSubgridFraction;
         /// Elevation value that separates land from water (the sea-level cut).
         float waterThreshold = 0.0f;
+        /// What the plate simulation recorded in the crust under each tile.
+        gen::TileGeology geology;
     };
 
     static void assignTerrain(const Config& config, HexGrid& grid, aoc::Random& rng,
@@ -223,8 +226,10 @@ private:
     // 2026-05-03: generateRealisticTerrain removed (was the LandWithSeas
     // entry point; LandWithSeas is gone).
 
-    /// Place resources based on geology zones (Realistic map type).
-    static void placeGeologyResources(const Config& config, HexGrid& grid, aoc::Random& rng);
+    /// Minerals by the crust's history, then crops and animals by climate, then the backstop
+    /// that tops up goods the economy cannot run without.
+    static void placeGeologyResources(const Config& config, HexGrid& grid,
+                                      const gen::TileGeology& geology, aoc::Random& rng);
 
     /// Place resources using simple terrain-based rules (non-Realistic map types).
     static void placeBasicResources(const Config& config, HexGrid& grid, aoc::Random& rng);

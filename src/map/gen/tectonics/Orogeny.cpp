@@ -113,7 +113,8 @@ void thickenContinental(const TectonicState& state, Crust& piece, float profile,
     if (profile < VOLCANIC_SHARE || addedKm <= 0.0f) {
         return;
     }
-    piece.arcMy     = state.timeMy;
+    piece.arcMy = state.timeMy;
+    piece.arcSpanMy += state.config.stepMy;
     piece.orogenyMy = state.timeMy;
     if (!island) {
         piece.orogeny = OrogenyKind::Andean;
@@ -129,6 +130,7 @@ void thickenSeaFloor(const TectonicState& state, Crust& piece, float distanceKm,
     }
     piece.thicknessKm += ISLAND_GAIN_KM * supply;
     piece.arcMy = state.timeMy;
+    piece.arcSpanMy += state.config.stepMy;
     if (piece.thicknessKm < ARC_MATURE_KM) {
         return;
     }

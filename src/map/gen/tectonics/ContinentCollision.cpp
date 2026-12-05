@@ -77,9 +77,7 @@ bool landPiece(TectonicState& state, int32_t target, uint32_t cell, const Crust 
         createCrust(state, target, cell, piece);
         return false;
     }
-    under.thicknessKm += piece.thicknessKm;
-    under.orogenyMy = state.timeMy;
-    under.orogeny   = OrogenyKind::Collision;
+    stackCrust(under, piece, state.timeMy);
     return true;
 }
 

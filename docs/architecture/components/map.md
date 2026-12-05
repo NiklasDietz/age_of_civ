@@ -54,7 +54,10 @@ fixed in the plate's own frame, so crust is never resampled while the plate drif
 `Crust` cell ([include/aoc/map/gen/tectonics/Crust.hpp](../../../include/aoc/map/gen/tectonics/Crust.hpp))
 holds thickness, birth time, sediment, a volcanic edifice and the times of its last orogeny,
 arc volcanism, rifting and plume; elevation follows from thickness and sea floor age
-(`crustElevationM`). The whole world is a `TectonicState`
+(`crustElevationM`). The cell also keeps the record that the mineral pass reads: its total
+time as a volcanic arc, the thickness of other continents stacked on it in collisions, and
+the place on the globe where its sediment settled. The crust carries that record with it
+as its plate moves. The whole world is a `TectonicState`
 ([include/aoc/map/gen/tectonics/TectonicState.hpp](../../../include/aoc/map/gen/tectonics/TectonicState.hpp)).
 
 One step (`stepTectonics`,
@@ -81,15 +84,27 @@ calls it.
 turns the planet so that little land lies near the poles or on the map seam) → `samplePlanet`
 ([include/aoc/map/gen/PlanetTiles.hpp](../../../include/aoc/map/gen/PlanetTiles.hpp), sixteen
 sub-samples per tile through the map projection, plus coast detail below the lattice's
-resolution) → `publishPlanet`
+resolution; it also condenses the crust record into a `TileGeology`,
+[include/aoc/map/gen/TileGeology.hpp](../../../include/aoc/map/gen/TileGeology.hpp)) →
+`publishPlanet`
 ([include/aoc/map/gen/PlanetLayers.hpp](../../../include/aoc/map/gen/PlanetLayers.hpp): plates,
 `boundaryTypeTile`, active/passive margins, sediment, crust age, hotspots, the globe raster)
 → `Thresholds`
 ([src/map/gen/Thresholds.cpp:19](../../../src/map/gen/Thresholds.cpp#L19), land/water cut at
 solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` and the
 biome-subtype layers → rivers → `Lakes` (endorheic basins) → features → island/lake purges
-and coastal erosion → resources (`Resources.cpp`: geology-clustered placement, a strategic
-backstop, and the Fair-mode quadrant balance) → chokepoints.
+and coastal erosion → resources → chokepoints.
+
+Minerals come first (`placeMineralDeposits`,
+[include/aoc/map/gen/MineralDeposits.hpp](../../../include/aoc/map/gen/MineralDeposits.hpp)).
+Every tile gets a strength from 0 to 1 for each `OreSetting`: young arc, old arc, suture,
+craton, rifted margin, plume track and basin from the `TileGeology`, the climate under which
+the basin's sediment settled from the latitude it had then, and laterite, desert, salt pan,
+placer and beach from the surface. Every mineral has a deposit model, a short list of
+settings with weights, and a quota of tiles per thousand land tiles; its tiles are drawn
+among the free tiles by the model's score. `Resources.cpp` then adds crops and animals by
+climate, a backstop that tops up goods the economy cannot run without, and the Fair-mode
+quadrant balance.
 
 ## Public surface
 
@@ -102,8 +117,9 @@ backstop, and the Fair-mode quadrant balance) → chokepoints.
 ## Internal structure
 
 Top-level files own grid storage/geometry/gameplay; `gen/` holds the worldgen pipeline as
-one header/source pair per stage (28 sources), and `gen/tectonics/` the plate simulation (12
-sources). Verification tooling: `AOC_DUMP_LAKES` and `AOC_DUMP_SHELF` env diagnostics;
+one header/source pair per stage (29 sources), and `gen/tectonics/` the plate simulation (12
+sources). Verification tooling: `AOC_DUMP_LAKES`, `AOC_DUMP_SHELF` and `AOC_DUMP_GEOLOGY`
+(the per-tile crust record as CSV, written to the path the variable names) env diagnostics;
 `tools/mapgen_metrics.py` with committed per-phase
 baselines under `tools/mapgen_baselines/`.
 

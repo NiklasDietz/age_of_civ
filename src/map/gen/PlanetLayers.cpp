@@ -72,7 +72,7 @@ std::array<uint8_t, tectonics::MAX_PLATES> publishPlates(const tectonics::Tecton
 }
 
 bool isActiveHere(const PlanetTiles& tiles, std::size_t tile) {
-    return tiles.arcAgeMy[tile] <= ACTIVE_MARGIN_MY ||
+    return tiles.geology.arcAgeMy[tile] <= ACTIVE_MARGIN_MY ||
            tiles.boundary[tile] == static_cast<uint8_t>(tectonics::BoundaryKind::Convergent);
 }
 
@@ -105,17 +105,17 @@ std::vector<uint8_t> marginKinds(const PlanetTiles& tiles, const HexGrid& grid) 
 
 void publishTileLayers(const PlanetTiles& tiles,
                        const std::array<uint8_t, tectonics::MAX_PLATES>& denseId, HexGrid& grid) {
-    std::vector<float> sediment(tiles.sedimentM.size());
+    std::vector<float> sediment(tiles.geology.sedimentM.size());
     for (int32_t tile = 0; tile < grid.tileCount(); ++tile) {
         const std::size_t here = static_cast<std::size_t>(tile);
-        sediment[here]         = tiles.sedimentM[here] * LEGACY_SEDIMENT_PER_M;
+        sediment[here]         = tiles.geology.sedimentM[here] * LEGACY_SEDIMENT_PER_M;
         grid.setBoundaryTypeTile(tile, tiles.boundary[here]);
         if (tiles.plate[here] != NO_TILE_PLATE) {
             grid.setPlateId(tile, denseId[tiles.plate[here]]);
         }
     }
     grid.setSedimentDepth(std::move(sediment));
-    grid.setCrustAgeTile(tiles.crustAgeMy);
+    grid.setCrustAgeTile(tiles.geology.crustAgeMy);
     grid.setMarginType(marginKinds(tiles, grid));
 }
 

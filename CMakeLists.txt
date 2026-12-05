@@ -294,6 +294,7 @@ set(AOC_LIB_SOURCES
     src/map/gen/SphereField.cpp
     src/map/gen/SphereFieldPhysics.cpp
     src/map/gen/SphereGeometry.cpp
+    src/map/gen/MineralDeposits.cpp
     src/map/gen/PlanetLayers.cpp
     src/map/gen/PlanetTiles.cpp
     src/map/gen/tectonics/ContinentCollision.cpp
@@ -1109,6 +1110,7 @@ if(AOC_BUILD_TESTS)
         test_tectonics_simulation
         test_planet_tiles
         test_crust_isostasy
+        test_mineral_deposits
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,

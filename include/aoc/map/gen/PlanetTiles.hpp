@@ -7,6 +7,7 @@
  */
 
 #include "aoc/map/gen/SphereGeometry.hpp"
+#include "aoc/map/gen/TileGeology.hpp"
 #include "aoc/map/gen/tectonics/Tectonics.hpp"
 
 #include <cstdint>
@@ -15,8 +16,6 @@
 namespace aoc::map::gen {
 
 inline constexpr uint8_t NO_TILE_PLATE = 0xFFu;
-/// Age of an event that never happened at a tile.
-inline constexpr float NO_EVENT_MY = 1.0e9f;
 
 /// How the tile grid sits on the sphere.
 struct TileLayout {
@@ -34,11 +33,9 @@ struct PlanetTiles {
     std::vector<float> peakM;            ///< Mean height of the highest quarter of the tile.
     std::vector<float> continentalShare; ///< Share of the tile on continental crust.
     std::vector<float> shelfShare;       ///< Share under water shallower than the shelf break.
-    std::vector<float> crustAgeMy;       ///< Age of the kind of crust most of the tile sits on.
-    std::vector<float> sedimentM;
-    std::vector<float> arcAgeMy;   ///< Time since subduction volcanism, or NO_EVENT_MY.
-    std::vector<uint8_t> plate;    ///< Plate index of most of the tile, or NO_TILE_PLATE.
-    std::vector<uint8_t> boundary; ///< The tectonics::BoundaryKind crossing the tile.
+    std::vector<uint8_t> plate;          ///< Plate index of most of the tile, or NO_TILE_PLATE.
+    std::vector<uint8_t> boundary;       ///< The tectonics::BoundaryKind crossing the tile.
+    TileGeology geology;
 };
 
 /// The world-frame point of the planet that the map shows at the map coordinate `shown`.

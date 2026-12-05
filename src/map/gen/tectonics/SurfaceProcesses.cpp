@@ -203,6 +203,23 @@ void gatherStrandedRunoff(TectonicState& state) {
     }
 }
 
+/// Counts the sediment laid since the last call at the place where its crust now sits.
+void siteNewStrata(TectonicState& state) {
+    for (Crust& piece : state.crust) {
+        if (piece.type != CrustType::Continental || piece.sedimentM == piece.sitedM) {
+            continue;
+        }
+        if (piece.sedimentM < piece.sitedM) {
+            piece.strataSite = scale(piece.strataSite, piece.sedimentM / piece.sitedM);
+        } else {
+            const Plate& plate = state.plates[static_cast<std::size_t>(piece.plate)];
+            const Vec3 place   = rotate(plate.worldFromPlate, state.grid.center(piece.cell));
+            piece.strataSite = add(piece.strataSite, scale(place, piece.sedimentM - piece.sitedM));
+        }
+        piece.sitedM = piece.sedimentM;
+    }
+}
+
 } // namespace
 
 void erodeAndDeposit(TectonicState& state, float stepMy) {
@@ -235,6 +252,9 @@ void erodeAndDeposit(TectonicState& state, float stepMy) {
         if (due && plate.alive && plate.runoffKm > 0.0f) {
             fillDrownedCrust(state, plate);
         }
+    }
+    if (due) {
+        siteNewStrata(state);
     }
 }
 

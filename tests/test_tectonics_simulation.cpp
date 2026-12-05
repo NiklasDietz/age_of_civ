@@ -174,3 +174,43 @@ TEST_CASE("the snapshot names a living plate under every cell and classifies pla
     CHECK(onBoundary > 0);
     CHECK(onBoundary < world.grid.cellCount() / 2); // boundaries are lines, not areas
 }
+
+TEST_CASE("a run leaves arcs, sutures and sited sediment in the crust") {
+    constexpr float SLACK = 1.001f; // rounding room for a sum of unit vectors
+    aoc::map::gen::tectonics::TectonicState state(smallWorld(FIRST_SEED));
+    aoc::map::gen::tectonics::seedWorld(state);
+
+    while (!aoc::map::gen::tectonics::tectonicsFinished(state)) {
+        aoc::map::gen::tectonics::stepTectonics(state);
+    }
+
+    std::size_t arcs    = 0;
+    std::size_t sutures = 0;
+    std::size_t sited   = 0;
+    for (const aoc::map::gen::tectonics::Crust& piece : state.crust) {
+        if (piece.type != aoc::map::gen::tectonics::CrustType::Continental) {
+            continue;
+        }
+        arcs += piece.arcSpanMy > 0.0f ? 1u : 0u;
+        sutures += piece.stackedKm > 0.0f ? 1u : 0u;
+        sited += piece.sitedM > 0.0f ? 1u : 0u;
+        CHECK(piece.arcSpanMy >= 0.0f);
+        CHECK(piece.sitedM >= 0.0f);
+        CHECK(aoc::map::gen::tectonics::length(piece.strataSite) <= piece.sitedM * SLACK);
+    }
+    CHECK(arcs > 0);
+    CHECK(sutures > 0);
+    CHECK(sited > 0);
+}
+
+TEST_CASE("crust with a recorded arc life also carries the date of its last eruption") {
+    const aoc::map::gen::tectonics::TectonicWorld world =
+        aoc::map::gen::tectonics::simulateTectonics(smallWorld(FIRST_SEED));
+
+    for (const aoc::map::gen::tectonics::Crust& piece : world.surface) {
+        if (piece.arcSpanMy > 0.0f) {
+            CHECK(piece.arcMy > aoc::map::gen::tectonics::NEVER_MY);
+            CHECK(piece.arcMy <= world.timeMy);
+        }
+    }
+}

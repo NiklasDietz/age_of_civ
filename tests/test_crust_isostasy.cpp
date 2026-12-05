@@ -103,6 +103,24 @@ TEST_CASE("a volcanic edifice adds its height on either kind of crust") {
     CHECK(aoc::map::gen::tectonics::crustElevationM(volcano, NOW_MY) == doctest::Approx(800.0f));
 }
 
+TEST_CASE("stacking a continent adds its thickness and arc life and dates a collision") {
+    aoc::map::gen::tectonics::Crust kept  = continental(35.0f);
+    kept.arcSpanMy                        = 10.0f;
+    kept.arcMy                            = 40.0f;
+    aoc::map::gen::tectonics::Crust added = continental(20.0f);
+    added.arcSpanMy                       = 30.0f;
+    added.arcMy                           = 90.0f;
+
+    aoc::map::gen::tectonics::stackCrust(kept, added, NOW_MY);
+
+    CHECK(kept.thicknessKm == doctest::Approx(55.0f));
+    CHECK(kept.stackedKm == doctest::Approx(20.0f));
+    CHECK(kept.arcSpanMy == doctest::Approx(40.0f));
+    CHECK(kept.arcMy == doctest::Approx(90.0f));
+    CHECK(kept.orogenyMy == doctest::Approx(NOW_MY));
+    CHECK(kept.orogeny == aoc::map::gen::tectonics::OrogenyKind::Collision);
+}
+
 TEST_CASE("only continental crust of at least 15 km resists subduction") {
     aoc::map::gen::tectonics::Crust thickSeaFloor = seaFloor(100.0f);
     thickSeaFloor.thicknessKm                     = 30.0f;
