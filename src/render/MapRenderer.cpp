@@ -13,6 +13,7 @@
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/Terrain.hpp"
 #include "aoc/map/FogOfWar.hpp"
+#include "aoc/map/ReliefShade.hpp"
 #include "aoc/simulation/resource/ResourceTypes.hpp"
 
 #include <cstdio>
@@ -142,6 +143,13 @@ void MapRenderer::drawTile(vulkan_app::renderer::Renderer2D& renderer2d,
         r           = std::clamp(r + noise, 0.0f, 1.0f);
         g           = std::clamp(g + noise * 0.8f, 0.0f, 1.0f);
         b           = std::clamp(b + noise * 0.6f, 0.0f, 1.0f);
+    }
+
+    {
+        const float shade = map::reliefShadeFactor(grid, tileIndex);
+        r                 = std::min(r * shade, 1.0f);
+        g                 = std::min(g * shade, 1.0f);
+        b                 = std::min(b * shade, 1.0f);
     }
 
     if (dimmed) {
@@ -600,6 +608,11 @@ void MapRenderer::drawToBuffer(DrawCommandBuffer& buffer, const aoc::map::HexGri
             float r = std::clamp(baseColor.r + tint.r, 0.0f, 1.0f);
             float g = std::clamp(baseColor.g + tint.g, 0.0f, 1.0f);
             float b = std::clamp(baseColor.b + tint.b, 0.0f, 1.0f);
+
+            const float shade = map::reliefShadeFactor(grid, index);
+            r                 = std::min(r * shade, 1.0f);
+            g                 = std::min(g * shade, 1.0f);
+            b                 = std::min(b * shade, 1.0f);
 
             if (dimmed) {
                 constexpr float DIM = 0.4f;
