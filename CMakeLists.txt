@@ -299,6 +299,20 @@ set(AOC_LIB_SOURCES
     src/map/gen/SphereField.cpp
     src/map/gen/SphereFieldPhysics.cpp
     src/map/gen/SphereGeometry.cpp
+    src/map/gen/PlanetLayers.cpp
+    src/map/gen/PlanetTiles.cpp
+    src/map/gen/tectonics/ContinentCollision.cpp
+    src/map/gen/tectonics/LatticeTools.cpp
+    src/map/gen/tectonics/MapFrame.cpp
+    src/map/gen/tectonics/Orogeny.cpp
+    src/map/gen/tectonics/PlateContacts.cpp
+    src/map/gen/tectonics/PlateDynamics.cpp
+    src/map/gen/tectonics/PlateRifting.cpp
+    src/map/gen/tectonics/SphereGrid.cpp
+    src/map/gen/tectonics/SurfaceProcesses.cpp
+    src/map/gen/tectonics/TectonicState.cpp
+    src/map/gen/tectonics/Tectonics.cpp
+    src/map/gen/tectonics/WorldSeed.cpp
     src/map/Pathfinding.cpp
     src/map/FogOfWar.cpp
     src/map/RiverGameplay.cpp
@@ -1096,6 +1110,9 @@ if(AOC_BUILD_TESTS)
         test_combat_preview
         test_unit_orders
         test_relief_shade
+        test_tectonics_lattice
+        test_tectonics_simulation
+        test_planet_tiles
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,
