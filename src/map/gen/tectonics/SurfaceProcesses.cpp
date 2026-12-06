@@ -1,6 +1,7 @@
 /**
  * @file SurfaceProcesses.cpp
- * @brief Erosion with deposition, lower-crust flow, plume volcanism and the sea-level solve.
+ * @brief Erosion with deposition, lower-crust flow, plume volcanism, the sea-level solve and the
+ * shoreline the run ends on.
  */
 
 #include "aoc/map/gen/tectonics/SurfaceProcesses.hpp"
@@ -11,6 +12,8 @@
 #include <array>
 #include <cassert>
 #include <cmath>
+#include <functional>
+#include <queue>
 
 namespace aoc::map::gen::tectonics {
 
@@ -32,8 +35,9 @@ constexpr float HOT_ROOT_KM          = 62.0f; // thicker roots flow readily
 constexpr float RUNOFF_PERIOD_MY     = 10.0f; // how often river sediment is laid down offshore
 constexpr uint8_t RUNOFF_REACH_CELLS = 2;     // how far from dry land it settles, about 115 km
 constexpr float WAVE_BASE_M          = 60.0f; // drowned continental crust fills up to this depth
-constexpr uint8_t BASIN_OCEAN_STEPS  = 5;     // steps from oceanic crust that wall a basin off
+constexpr float BASIN_WALL_CELLS     = 5.0f;  // cells from oceanic crust that wall a basin off
 constexpr float BASIN_FILL_M         = 20.0f; // a walled-off basin fills this far above the sea
+constexpr float SHORE_GRADE_M        = 30.0f; // a cell further inland floods only this much lower
 
 constexpr float MAX_FILL_KM = 4.0f; // thickest layer one period lays on a cell
 
@@ -76,12 +80,6 @@ std::vector<uint8_t> stepsFromSea(const TectonicState& state) {
     return stepsPerCrust(state, [&state](uint32_t id) {
         return id == NO_CRUST || state.crust[id].type == CrustType::Dead ||
                heightAboveSea(state, state.crust[id]) < 0.0f;
-    });
-}
-
-std::vector<uint8_t> stepsFromOcean(const TectonicState& state) {
-    return stepsPerCrust(state, [&state](uint32_t id) {
-        return id == NO_CRUST || state.crust[id].type != CrustType::Continental;
     });
 }
 
@@ -180,36 +178,142 @@ void fillDrownedCrust(TectonicState& state, Plate& plate) {
     }
 }
 
-/// Fills a plate's drowned continental crust walled off from the ocean to its grade above the sea,
-/// in proportion when the plate's river sediment falls short.
-/// @param oceanSteps Lattice steps of each crust id from oceanic crust.
-void fillPlateBasins(TectonicState& state, Plate& plate, const std::vector<uint8_t>& oceanSteps) {
-    std::vector<uint32_t> basin;
-    std::vector<float> roomKm;
-    float needKm = 0.0f;
-    for (std::size_t cell = 0; cell < plate.crustAt.size(); ++cell) {
-        if (!isDrownedContinent(state, plate, cell) ||
-            oceanSteps[plate.crustAt[cell]] < BASIN_OCEAN_STEPS) {
+bool isContinentalCover(const TectonicState& state, uint32_t id) {
+    return id != NO_CRUST && state.crust[id].type == CrustType::Continental;
+}
+
+bool isWetCover(const TectonicState& state, uint32_t id) {
+    return id == NO_CRUST || state.crust[id].type == CrustType::Dead ||
+           heightAboveSea(state, state.crust[id]) < 0.0f;
+}
+
+/// Great-circle distance in lattice cells from the nearest world cell without continental crust.
+std::vector<float> cellsFromOcean(const TectonicState& state) {
+    std::vector<uint32_t> ocean;
+    for (std::size_t worldCell = 0; worldCell < state.coverCrust.size(); ++worldCell) {
+        if (!isContinentalCover(state, state.coverCrust[worldCell])) {
+            ocean.push_back(static_cast<uint32_t>(worldCell));
+        }
+    }
+    std::vector<float> cells   = anglesFrom(state.grid, ocean);
+    const float cellsPerRadian = PLANET_RADIUS_KM / state.cellKm;
+    for (float& value : cells) {
+        value *= cellsPerRadian;
+    }
+    return cells;
+}
+
+/// Marks the world cells of the largest body of connected water.
+std::vector<uint8_t> worldOceanMask(const TectonicState& state) {
+    std::vector<uint8_t> wet(state.coverCrust.size(), 0);
+    for (std::size_t worldCell = 0; worldCell < wet.size(); ++worldCell) {
+        wet[worldCell] = isWetCover(state, state.coverCrust[worldCell]) ? 1 : 0;
+    }
+    const ComponentLabels bodies = labelComponents(state.grid, wet);
+    if (bodies.size.empty()) {
+        return wet;
+    }
+    const int32_t ocean = static_cast<int32_t>(
+        std::max_element(bodies.size.begin(), bodies.size.end()) - bodies.size.begin());
+    for (std::size_t worldCell = 0; worldCell < wet.size(); ++worldCell) {
+        wet[worldCell] = bodies.label[worldCell] == ocean ? 1 : 0;
+    }
+    return wet;
+}
+
+/// What the end of the run reshapes, per world cell.
+struct ShoreView {
+    std::vector<float> fromOcean; ///< Cells from the nearest crust that is not continental.
+    std::vector<uint8_t> inOcean; ///< Whether the cell's water joins the world ocean.
+};
+
+/// Drowned continental crust far inland or cut off from the world ocean by land.
+bool isWalledBasin(const TectonicState& state, const ShoreView& view, std::size_t worldCell) {
+    const uint32_t id = state.coverCrust[worldCell];
+    return isContinentalCover(state, id) && heightAboveSea(state, state.crust[id]) < 0.0f &&
+           (view.fromOcean[worldCell] >= BASIN_WALL_CELLS || view.inOcean[worldCell] == 0);
+}
+
+/// Fills every plate's walled basins to their grade above the sea, in proportion when the plate's
+/// river sediment falls short, and returns the share of the sphere that came dry.
+float fillWalledBasins(TectonicState& state, const ShoreView& view) {
+    std::vector<std::vector<uint32_t>> basins(state.plates.size());
+    std::vector<float> roomKm(state.crust.size(), 0.0f);
+    std::vector<float> needKm(state.plates.size(), 0.0f);
+    for (std::size_t worldCell = 0; worldCell < state.coverCrust.size(); ++worldCell) {
+        const uint32_t id = state.coverCrust[worldCell];
+        if (!isWalledBasin(state, view, worldCell) || roomKm[id] > 0.0f) {
             continue;
         }
-        const uint32_t id    = plate.crustAt[cell];
-        const float walledIn = static_cast<float>(oceanSteps[id] - BASIN_OCEAN_STEPS);
-        const float targetM  = BASIN_FILL_M + GRADE_M_PER_STEP * walledIn;
-        basin.push_back(id);
-        roomKm.push_back((targetM - heightAboveSea(state, state.crust[id])) / ISOSTASY_M_PER_KM);
-        needKm += roomKm.back();
+        const float inland      = std::max(0.0f, view.fromOcean[worldCell] - BASIN_WALL_CELLS);
+        const float targetM     = BASIN_FILL_M + GRADE_M_PER_STEP * inland;
+        const std::size_t plate = static_cast<std::size_t>(state.crust[id].plate);
+        roomKm[id] = (targetM - heightAboveSea(state, state.crust[id])) / ISOSTASY_M_PER_KM;
+        basins[plate].push_back(id);
+        needKm[plate] += roomKm[id];
     }
-    const float laidKm = std::min(needKm, plate.runoffKm);
-    if (laidKm <= 0.0f) {
-        return;
+    for (std::size_t plate = 0; plate < state.plates.size(); ++plate) {
+        const float laidKm = std::min(needKm[plate], state.plates[plate].runoffKm);
+        const float share  = laidKm > 0.0f ? laidKm / needKm[plate] : 0.0f;
+        for (const uint32_t id : basins[plate]) {
+            state.crust[id].thicknessKm += roomKm[id] * share;
+            state.crust[id].sedimentM += roomKm[id] * share * KM_TO_M;
+        }
+        state.plates[plate].runoffKm -= laidKm;
     }
-    const float share = laidKm / needKm;
-    for (std::size_t index = 0; index < basin.size(); ++index) {
-        Crust& piece = state.crust[basin[index]];
-        piece.thicknessKm += roomKm[index] * share;
-        piece.sedimentM += roomKm[index] * share * KM_TO_M;
+    float dry = 0.0f;
+    for (std::size_t worldCell = 0; worldCell < state.coverCrust.size(); ++worldCell) {
+        const uint32_t id = state.coverCrust[worldCell];
+        const bool filled = id != NO_CRUST && roomKm[id] > 0.0f;
+        dry += filled && heightAboveSea(state, state.crust[id]) >= 0.0f
+                   ? state.grid.areaFraction(worldCell)
+                   : 0.0f;
     }
-    plate.runoffKm -= laidKm;
+    return dry;
+}
+
+/// Lets the world ocean flood the lowest coastal land it reaches, nearest first, down to wave base
+/// until `area` of the sphere has gone under.
+void transgress(TectonicState& state, const ShoreView& view, float area) {
+    struct Shore {
+        float key     = 0.0f;
+        uint32_t cell = 0;
+        [[nodiscard]] bool operator>(const Shore& other) const { return this->key > other.key; }
+    };
+    std::priority_queue<Shore, std::vector<Shore>, std::greater<Shore>> shore;
+    std::vector<uint8_t> offered(state.coverCrust.size(), 0);
+    const auto offer = [&](uint32_t worldCell) {
+        const uint32_t id = state.coverCrust[worldCell];
+        if (offered[worldCell] != 0 || !isContinentalCover(state, id) ||
+            view.fromOcean[worldCell] >= BASIN_WALL_CELLS) {
+            return;
+        }
+        const float height = heightAboveSea(state, state.crust[id]);
+        if (height >= 0.0f) {
+            offered[worldCell] = 1;
+            shore.push(Shore{height + SHORE_GRADE_M * view.fromOcean[worldCell], worldCell});
+        }
+    };
+    for (std::size_t worldCell = 0; worldCell < view.inOcean.size(); ++worldCell) {
+        if (view.inOcean[worldCell] == 0) {
+            continue;
+        }
+        for (const uint32_t neighbor : state.grid.neighbors(worldCell)) {
+            offer(neighbor);
+        }
+    }
+    float drowned = 0.0f;
+    while (!shore.empty() && drowned < area) {
+        const uint32_t worldCell = shore.top().cell;
+        shore.pop();
+        Crust& piece       = state.crust[state.coverCrust[worldCell]];
+        const float height = heightAboveSea(state, piece);
+        piece.thicknessKm -= std::max(0.0f, height + WAVE_BASE_M) / ISOSTASY_M_PER_KM;
+        drowned += state.grid.areaFraction(worldCell);
+        for (const uint32_t neighbor : state.grid.neighbors(worldCell)) {
+            offer(neighbor);
+        }
+    }
 }
 
 /// Hands the river sediment of plates that have lost their continents to the largest continent.
@@ -284,15 +388,11 @@ void erodeAndDeposit(TectonicState& state, float stepMy) {
     siteNewStrata(state);
 }
 
-void fillWalledBasins(TectonicState& state) {
-    const std::vector<uint8_t> oceanSteps = stepsFromOcean(state);
-    for (Plate& plate : state.plates) {
-        if (plate.alive && plate.runoffKm > 0.0f) {
-            fillPlateBasins(state, plate, oceanSteps);
-        }
-    }
+void settleShoreline(TectonicState& state) {
+    const ShoreView view{cellsFromOcean(state), worldOceanMask(state)};
+    const float raised = fillWalledBasins(state, view);
+    transgress(state, view, raised);
     siteNewStrata(state);
-    updateSeaLevel(state);
 }
 
 void applyPlumes(TectonicState& state, float stepMy) {

@@ -1,10 +1,13 @@
 /**
  * @file LatticeTools.cpp
- * @brief Component labelling and step-distance fields on the sphere lattice.
+ * @brief Component labelling, step-distance and angle-distance fields on the sphere lattice.
  */
 
 #include "aoc/map/gen/tectonics/LatticeTools.hpp"
 
+#include "aoc/map/gen/tectonics/SphereMath.hpp"
+
+#include <cmath>
 #include <functional>
 #include <queue>
 
@@ -71,6 +74,35 @@ std::vector<uint8_t> stepsFrom(const SphereGrid& grid, const std::vector<uint32_
         frontier.swap(next);
     }
     return steps;
+}
+
+std::vector<float> anglesFrom(const SphereGrid& grid, const std::vector<uint32_t>& sources) {
+    std::vector<float> angle(grid.cellCount(), UNREACHED);
+    std::vector<uint32_t> nearest(grid.cellCount(), 0);
+    std::priority_queue<OpenCell, std::vector<OpenCell>, std::greater<OpenCell>> open;
+    for (const uint32_t source : sources) {
+        angle[source]   = 0.0f;
+        nearest[source] = source;
+        open.push(OpenCell{0.0f, source});
+    }
+    while (!open.empty()) {
+        const OpenCell entry = open.top();
+        open.pop();
+        if (entry.cost > angle[entry.cell]) {
+            continue;
+        }
+        const Vec3& origin = grid.center(nearest[entry.cell]);
+        for (const uint32_t next : grid.neighbors(entry.cell)) {
+            const Vec3& here    = grid.center(next);
+            const float reached = std::atan2(length(cross(here, origin)), dot(here, origin));
+            if (reached < angle[next]) {
+                angle[next]   = reached;
+                nearest[next] = nearest[entry.cell];
+                open.push(OpenCell{reached, next});
+            }
+        }
+    }
+    return angle;
 }
 
 std::vector<int32_t> growRegions(const SphereGrid& grid, const std::vector<uint32_t>& seeds,

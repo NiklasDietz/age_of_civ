@@ -248,7 +248,7 @@ TectonicWorld simulateTectonics(const TectonicConfig& config) {
     while (!tectonicsFinished(state)) {
         stepTectonics(state);
     }
-    fillWalledBasins(state);
+    settleShoreline(state);
     return captureWorld(state);
 }
 

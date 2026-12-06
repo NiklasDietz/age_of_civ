@@ -25,6 +25,11 @@ struct ComponentLabels {
 [[nodiscard]] std::vector<uint8_t> stepsFrom(const SphereGrid& grid,
                                              const std::vector<uint32_t>& sources, uint8_t limit);
 
+/// Great-circle angle in radians to the nearest of `sources`, passed outwards from cell to cell;
+/// 1e30 everywhere when there is no source.
+[[nodiscard]] std::vector<float> anglesFrom(const SphereGrid& grid,
+                                            const std::vector<uint32_t>& sources);
+
 /// Grows every seed outwards at once; a cell joins the region that reaches it most cheaply.
 /// @param stepCost Cost of entering each cell; a negative cost closes the cell.
 /// @return Index into `seeds` per cell, -1 where no region arrived.

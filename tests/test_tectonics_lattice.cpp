@@ -206,3 +206,47 @@ TEST_CASE("labelComponents separates two patches that do not touch") {
     CHECK(found.size[static_cast<std::size_t>(found.label[far])] == 1);
     CHECK(found.label[grid.neighbors(far)[0]] == -1);
 }
+
+TEST_CASE("anglesFrom measures the great-circle angle from a single source to every cell") {
+    constexpr float TOLERANCE = 1.0e-4f;
+    const aoc::map::gen::tectonics::SphereGrid grid(RESOLUTION);
+    const aoc::map::gen::Vec3& source = grid.center(0);
+
+    const std::vector<float> angles =
+        aoc::map::gen::tectonics::anglesFrom(grid, std::vector<uint32_t>{0u});
+
+    for (std::size_t cell = 0; cell < grid.cellCount(); ++cell) {
+        const float direct = std::acos(
+            std::clamp(aoc::map::gen::tectonics::dot(grid.center(cell), source), -1.0f, 1.0f));
+        CHECK(angles[cell] == doctest::Approx(direct).epsilon(TOLERANCE));
+    }
+}
+
+TEST_CASE("anglesFrom takes the nearer of two sources") {
+    constexpr float TOLERANCE = 1.0e-4f;
+    const aoc::map::gen::tectonics::SphereGrid grid(RESOLUTION);
+    const uint32_t far = static_cast<uint32_t>(oppositeCell(grid));
+
+    const std::vector<float> angles =
+        aoc::map::gen::tectonics::anglesFrom(grid, std::vector<uint32_t>{0u, far});
+
+    for (std::size_t cell = 0; cell < grid.cellCount(); ++cell) {
+        const aoc::map::gen::Vec3& here = grid.center(cell);
+        const float toFirst =
+            std::acos(std::clamp(aoc::map::gen::tectonics::dot(here, grid.center(0)), -1.0f, 1.0f));
+        const float toSecond = std::acos(
+            std::clamp(aoc::map::gen::tectonics::dot(here, grid.center(far)), -1.0f, 1.0f));
+        CHECK(angles[cell] == doctest::Approx(std::min(toFirst, toSecond)).epsilon(TOLERANCE));
+    }
+}
+
+TEST_CASE("anglesFrom with no source leaves every cell unreachable") {
+    constexpr float UNREACHED = 1.0e30f;
+    const aoc::map::gen::tectonics::SphereGrid grid(RESOLUTION);
+
+    const std::vector<float> angles =
+        aoc::map::gen::tectonics::anglesFrom(grid, std::vector<uint32_t>{});
+
+    CHECK(
+        std::all_of(angles.begin(), angles.end(), [](float value) { return value == UNREACHED; }));
+}
