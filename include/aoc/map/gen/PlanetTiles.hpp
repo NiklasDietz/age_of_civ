@@ -44,4 +44,8 @@ struct PlanetTiles {
 [[nodiscard]] PlanetTiles samplePlanet(const tectonics::TectonicWorld& world,
                                        const TileLayout& layout);
 
+/// Turns each sea tile at least a quarter dry with no land beside it into land, driest first.
+void keepSmallIslands(int32_t width, int32_t height, const std::vector<float>& dryShare,
+                      const std::vector<float>& dryMeanM, std::vector<float>& elevationM);
+
 } // namespace aoc::map::gen

@@ -5,6 +5,7 @@
 
 #include "aoc/map/gen/PlanetTiles.hpp"
 
+#include "aoc/map/gen/HexNeighbors.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/map/gen/tectonics/TectonicState.hpp"
 
@@ -25,6 +26,8 @@ constexpr std::size_t PEAK_DIVISOR = 4; // the peak is the mean of the highest q
 constexpr float SHELF_BREAK_M      = 140.0f;
 constexpr float OFF_MAP_DEPTH_M    = -5000.0f; // height of tiles the projection leaves empty
 constexpr float MIN_LAND_M         = 1.0f;     // keeps a land tile's height above the waterline
+constexpr float MIN_ISLAND_SHARE   = 0.25f;    // a lone sea tile this dry shows its island
+constexpr int32_t HEX_DIRECTIONS   = 6;
 
 constexpr uint64_t DETAIL_TAG           = 0x434F4153ULL; // "COAS"
 constexpr float DETAIL_BAND_M           = 400.0f; // coast detail acts this close to sea level
@@ -51,6 +54,12 @@ struct Sample {
 struct TileSamples {
     std::array<Sample, SUBSAMPLE_COUNT> samples{};
     std::size_t count = 0;
+};
+
+/// The dry part of every tile: its share of the sub-samples and their mean height.
+struct DryParts {
+    std::vector<float> share;
+    std::vector<float> meanM;
 };
 
 PlanetTiles emptyTiles(std::size_t tileCount) {
@@ -126,7 +135,8 @@ void addCoastDetail(const tectonics::TectonicWorld& world, const TileLayout& lay
 }
 
 /// A tile is land when most of it is, and then carries the mean height of its dry part.
-void writeHeights(const TileSamples& tile, std::size_t tileIndex, PlanetTiles& tiles) {
+void writeHeights(const TileSamples& tile, std::size_t tileIndex, PlanetTiles& tiles,
+                  DryParts& dry) {
     std::array<float, SUBSAMPLE_COUNT> heights{};
     float landSum          = 0.0f;
     float waterSum         = 0.0f;
@@ -143,10 +153,11 @@ void writeHeights(const TileSamples& tile, std::size_t tileIndex, PlanetTiles& t
         waterSum += height;
         shelfCount += height > -SHELF_BREAK_M ? 1u : 0u;
     }
-    const bool land = 2 * landCount >= tile.count;
-    tiles.elevationM[tileIndex] =
-        land ? std::max(MIN_LAND_M, landSum / static_cast<float>(landCount))
-             : waterSum / static_cast<float>(tile.count - landCount);
+    const bool land             = 2 * landCount >= tile.count;
+    dry.share[tileIndex]        = static_cast<float>(landCount) / static_cast<float>(tile.count);
+    dry.meanM[tileIndex]        = landCount > 0 ? landSum / static_cast<float>(landCount) : 0.0f;
+    tiles.elevationM[tileIndex] = land ? std::max(MIN_LAND_M, dry.meanM[tileIndex])
+                                       : waterSum / static_cast<float>(tile.count - landCount);
     tiles.shelfShare[tileIndex] = static_cast<float>(shelfCount) / static_cast<float>(tile.count);
     const std::size_t top       = std::max<std::size_t>(1, tile.count / PEAK_DIVISOR);
     std::partial_sort(heights.begin(), heights.begin() + static_cast<std::ptrdiff_t>(top),
@@ -246,7 +257,40 @@ void writePlate(const tectonics::TectonicWorld& world, const TileSamples& tile,
     }
 }
 
+bool hasLandNeighbour(int32_t width, int32_t height, const std::vector<float>& elevationM,
+                      std::size_t tile) {
+    const int32_t col = static_cast<int32_t>(tile % static_cast<std::size_t>(width));
+    const int32_t row = static_cast<int32_t>(tile / static_cast<std::size_t>(width));
+    for (int32_t direction = 0; direction < HEX_DIRECTIONS; ++direction) {
+        int32_t neighbour = 0;
+        if (hexNeighbor(width, height, true, col, row, direction, neighbour) &&
+            elevationM[static_cast<std::size_t>(neighbour)] >= 0.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
+
+void keepSmallIslands(int32_t width, int32_t height, const std::vector<float>& dryShare,
+                      const std::vector<float>& dryMeanM, std::vector<float>& elevationM) {
+    std::vector<std::size_t> candidates;
+    for (std::size_t tile = 0; tile < elevationM.size(); ++tile) {
+        if (elevationM[tile] < 0.0f && dryShare[tile] >= MIN_ISLAND_SHARE) {
+            candidates.push_back(tile);
+        }
+    }
+    std::stable_sort(candidates.begin(), candidates.end(),
+                     [&dryShare](std::size_t left, std::size_t right) {
+                         return dryShare[left] > dryShare[right];
+                     });
+    for (const std::size_t tile : candidates) {
+        if (!hasLandNeighbour(width, height, elevationM, tile)) {
+            elevationM[tile] = std::max(MIN_LAND_M, dryMeanM[tile]);
+        }
+    }
+}
 
 Vec3 planetPoint(const TileLayout& layout, LatLon shown) {
     const Vec3 direction  = tectonics::rotate(layout.worldFromMap, latLonToVec3(shown));
@@ -262,8 +306,10 @@ Vec3 planetPoint(const TileLayout& layout, LatLon shown) {
 }
 
 PlanetTiles samplePlanet(const tectonics::TectonicWorld& world, const TileLayout& layout) {
-    PlanetTiles tiles = emptyTiles(static_cast<std::size_t>(layout.width) *
-                                   static_cast<std::size_t>(layout.height));
+    const std::size_t tileCount =
+        static_cast<std::size_t>(layout.width) * static_cast<std::size_t>(layout.height);
+    PlanetTiles tiles = emptyTiles(tileCount);
+    DryParts dry{std::vector<float>(tileCount, 0.0f), std::vector<float>(tileCount, 0.0f)};
     for (int32_t row = 0; row < layout.height; ++row) {
         for (int32_t col = 0; col < layout.width; ++col) {
             TileSamples tile = gatherSamples(world, layout, col, row);
@@ -272,13 +318,14 @@ PlanetTiles samplePlanet(const tectonics::TectonicWorld& world, const TileLayout
             }
             const std::size_t tileIndex = static_cast<std::size_t>(row * layout.width + col);
             addCoastDetail(world, layout, tile);
-            writeHeights(tile, tileIndex, tiles);
+            writeHeights(tile, tileIndex, tiles, dry);
             writeCrust(world, tile, tileIndex, tiles);
             writeHistory(world, tile, tileIndex, tiles.geology);
             writeStrataLatitude(world, layout, tile, tileIndex, tiles.geology);
             writePlate(world, tile, tileIndex, tiles);
         }
     }
+    keepSmallIslands(layout.width, layout.height, dry.share, dry.meanM, tiles.elevationM);
     return tiles;
 }
 

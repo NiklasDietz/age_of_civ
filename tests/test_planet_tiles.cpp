@@ -438,3 +438,74 @@ TEST_CASE("a tile without sited sediment reports its own latitude") {
     CHECK(std::abs(tiles.geology.strataLatitudeSin[tile]) ==
           doctest::Approx(ROW_SIN).epsilon(WARP_ROOM));
 }
+
+namespace {
+
+constexpr int32_t SMALL_WIDTH   = 8;
+constexpr int32_t SMALL_HEIGHT  = 8;
+constexpr std::size_t MID_TILE  = 4 * SMALL_WIDTH + 4; // column 4, row 4
+constexpr std::size_t EAST_TILE = MID_TILE + 1;
+constexpr std::size_t WEST_TILE = MID_TILE - 1;
+constexpr std::size_t TILES     = static_cast<std::size_t>(SMALL_WIDTH * SMALL_HEIGHT);
+constexpr float OPEN_SEA_M      = -3000.0f;
+constexpr float ISLAND_M        = 120.0f;
+
+/// The dry shares, dry heights and tile heights of a map that is all open sea.
+struct SeaMap {
+    std::vector<float> dryShare   = std::vector<float>(TILES, 0.0f);
+    std::vector<float> dryMeanM   = std::vector<float>(TILES, 0.0f);
+    std::vector<float> elevationM = std::vector<float>(TILES, OPEN_SEA_M);
+};
+
+void keepIslands(SeaMap& map) {
+    aoc::map::gen::keepSmallIslands(SMALL_WIDTH, SMALL_HEIGHT, map.dryShare, map.dryMeanM,
+                                    map.elevationM);
+}
+
+} // namespace
+
+TEST_CASE("a lone sea tile a quarter dry shows its island at the island's height") {
+    SeaMap map;
+    map.dryShare[MID_TILE] = 0.25f; // 4 of 16 sub-samples
+    map.dryMeanM[MID_TILE] = ISLAND_M;
+
+    keepIslands(map);
+
+    CHECK(map.elevationM[MID_TILE] == ISLAND_M);
+    CHECK(std::count_if(map.elevationM.begin(), map.elevationM.end(),
+                        [](float height) { return height >= 0.0f; }) == 1);
+}
+
+TEST_CASE("a lone sea tile less than a quarter dry stays sea") {
+    SeaMap map;
+    map.dryShare[MID_TILE] = 0.1875f; // 3 of 16 sub-samples
+    map.dryMeanM[MID_TILE] = ISLAND_M;
+
+    keepIslands(map);
+
+    CHECK(map.elevationM[MID_TILE] == OPEN_SEA_M);
+}
+
+TEST_CASE("a dry sea tile beside land stays sea, the coast is drawn by the majority") {
+    SeaMap map;
+    map.dryShare[MID_TILE]    = 0.4375f; // 7 of 16 sub-samples
+    map.dryMeanM[MID_TILE]    = ISLAND_M;
+    map.elevationM[EAST_TILE] = ISLAND_M;
+
+    keepIslands(map);
+
+    CHECK(map.elevationM[MID_TILE] == OPEN_SEA_M);
+}
+
+TEST_CASE("an island across two sea tiles shows once, on its drier tile") {
+    SeaMap map;
+    map.dryShare[WEST_TILE] = 0.3125f; // 5 of 16 sub-samples
+    map.dryMeanM[WEST_TILE] = ISLAND_M;
+    map.dryShare[MID_TILE]  = 0.4375f; // 7 of 16 sub-samples
+    map.dryMeanM[MID_TILE]  = ISLAND_M;
+
+    keepIslands(map);
+
+    CHECK(map.elevationM[MID_TILE] == ISLAND_M);
+    CHECK(map.elevationM[WEST_TILE] == OPEN_SEA_M);
+}
