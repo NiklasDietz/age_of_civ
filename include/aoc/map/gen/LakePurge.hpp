@@ -4,9 +4,9 @@
  * @file LakePurge.hpp
  * @brief Inland-lake purge pass for the Continents generator.
  *
- * Connected-component flood-fill on WATER tiles. Components below
- * MIN_LAKE_TILES (Lakes.hpp) that do not touch the map border are filled with land
- * (Plains, sediment-deposited basins). Real Earth has only a few large
+ * Connected-component flood-fill on WATER tiles. Enclosed sea water under four
+ * tiles that does not touch the map border is filled with land (Plains,
+ * sediment-deposited basins); lakes are kept at any size. Real Earth has only a few large
  * internal seas (Caspian, Black, Aral) so the noise-driven swiss-cheese
  * mid-size internal seas need to be consolidated.
  *

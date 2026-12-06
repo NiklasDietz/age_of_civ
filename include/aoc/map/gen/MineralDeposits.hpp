@@ -39,7 +39,7 @@ enum class OreSetting : uint8_t {
     Laterite,       ///< Rock rotting under today's hot and wet climate.
     NickelLaterite, ///< A suture's sea-floor rock rotting under such a climate.
     Desert,         ///< Desert today.
-    SaltPan,        ///< Desert beside a lake.
+    SaltPan,        ///< Desert beside a lake, or the bed of a lake that dried up.
     GoldPlacer,     ///< River bed beside gold-bearing rock.
     BeachSand,      ///< Sea shore, richer below old hard rock.
     Upland,         ///< Hills.

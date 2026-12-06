@@ -122,10 +122,8 @@ LakeResult findEndorheicLakes(const HexGrid& grid, const std::vector<float>& ele
         }
     }
 
-    // Reject basins smaller than `minTiles`: a one-cell pit at this resolution
-    // (tiles are ~100-300 km across) is a sampling artefact, not a lake.
-    // Connected components over the flooded set, iterative so a continent-sized
-    // basin cannot blow the stack.
+    // Reject basins smaller than `minTiles`. Connected components over the flooded set,
+    // iterative so a continent-sized basin cannot blow the stack.
     std::vector<int32_t> stack;
     std::vector<int32_t> members;
     std::vector<uint8_t> visited(count, 0u);

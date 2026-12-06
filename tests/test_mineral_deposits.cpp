@@ -10,6 +10,7 @@
 #include "aoc/core/Random.hpp"
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/Terrain.hpp"
+#include "aoc/map/gen/Lakes.hpp"
 #include "aoc/map/gen/MineralDeposits.hpp"
 #include "aoc/map/gen/TileGeology.hpp"
 #include "aoc/simulation/resource/ResourceTypes.hpp"
@@ -390,6 +391,30 @@ TEST_CASE("placer gold lies only on river tiles") {
     REQUIRE_FALSE(placer.empty());
     for (const int32_t tile : placer) {
         CHECK(placed.riverEdges(tile) != 0);
+    }
+}
+
+TEST_CASE("lithium lies on the beds of dried lakes") {
+    // Arrange: blank crust, so only the salt pans fit lithium; a dried bed is plains, not desert.
+    constexpr int32_t BED_COLUMN = 20;
+    constexpr int32_t BED_ROWS   = 4;
+    aoc::map::HexGrid grid       = plainsGrid();
+    std::vector<uint8_t> flags(static_cast<std::size_t>(grid.tileCount()), 0u);
+    for (int32_t row = 0; row < BED_ROWS; ++row) {
+        flags[static_cast<std::size_t>(row * WIDTH + BED_COLUMN)] = aoc::map::gen::DRIED_LAKE_BED;
+    }
+    grid.setLakeFlag(flags);
+
+    // Act.
+    const aoc::map::HexGrid placed =
+        placedOn(grid, blankGeology(static_cast<std::size_t>(WIDTH * HEIGHT)));
+
+    // Assert.
+    const std::vector<int32_t> lithium = tilesHolding(placed, aoc::sim::goods::LITHIUM);
+    REQUIRE_FALSE(lithium.empty());
+    for (const int32_t tile : lithium) {
+        CHECK(tile % WIDTH == BED_COLUMN);
+        CHECK(tile / WIDTH < BED_ROWS);
     }
 }
 

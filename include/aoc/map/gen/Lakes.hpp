@@ -27,8 +27,11 @@ class HexGrid;
 
 namespace gen {
 
-/// Smallest enclosed water body, in tiles, that is created as a lake and survives the purge.
-inline constexpr int32_t MIN_LAKE_TILES = 4;
+/// Smallest lake in tiles; on this grid Earth's large lakes (Victoria, Baikal) cover 1 to 3.
+inline constexpr int32_t MIN_LAKE_TILES = 1;
+
+/// Lake flag of land on the bed of a lake that dried up; a lake's own tiles carry 1.
+inline constexpr uint8_t DRIED_LAKE_BED = 2;
 
 /// Result of the depression-fill sweep.
 struct LakeResult {

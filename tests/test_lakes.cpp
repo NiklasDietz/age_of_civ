@@ -195,9 +195,10 @@ TEST_CASE("repeated calls on identical input are identical") {
     CHECK(a.lakeDepthM == b.lakeDepthM);
 }
 
-TEST_CASE("the purge fills enclosed water under the lake minimum and keeps the rest") {
-    // Three enclosed bodies in separate rows: 3, 5 and 9 tiles, none on a map edge.
+TEST_CASE("the purge fills small enclosed sea water and keeps every lake") {
+    // Four enclosed bodies in separate rows, none on a map edge: 3 tiles of sea, lakes of 3, 5, 9.
     constexpr int32_t SMALL_ROW  = 4;
+    constexpr int32_t LAKE_ROW   = 6;
     constexpr int32_t MID_ROW    = 8;
     constexpr int32_t LARGE_ROW  = 12;
     constexpr int32_t FIRST_COL  = 3;
@@ -210,15 +211,16 @@ TEST_CASE("the purge fills enclosed water under the lake minimum and keeps the r
     for (int32_t i = 0; i < W * H; ++i) {
         grid.setTerrain(i, aoc::map::TerrainType::Plains);
     }
-    const auto flood = [&](int32_t row, int32_t size) {
+    const auto flood = [&](int32_t row, int32_t size, uint8_t flag) {
         for (int32_t col = FIRST_COL; col < FIRST_COL + size; ++col) {
             grid.setTerrain(static_cast<int32_t>(at(col, row)), aoc::map::TerrainType::ShallowWater);
-            flags[at(col, row)] = 1u;
+            flags[at(col, row)] = flag;
         }
     };
-    flood(SMALL_ROW, SMALL_SIZE);
-    flood(MID_ROW, MID_SIZE);
-    flood(LARGE_ROW, LARGE_SIZE);
+    flood(SMALL_ROW, SMALL_SIZE, 0u);
+    flood(LAKE_ROW, SMALL_SIZE, 1u);
+    flood(MID_ROW, MID_SIZE, 1u);
+    flood(LARGE_ROW, LARGE_SIZE, 1u);
     grid.setLakeFlag(flags);
 
     aoc::map::gen::runLakePurge(grid, true);
@@ -238,7 +240,8 @@ TEST_CASE("the purge fills enclosed water under the lake minimum and keeps the r
         return n;
     };
     CHECK(waterTiles(SMALL_ROW, SMALL_SIZE) == 0);
-    CHECK(flaggedTiles(SMALL_ROW, SMALL_SIZE) == 0);
+    CHECK(waterTiles(LAKE_ROW, SMALL_SIZE) == SMALL_SIZE);
+    CHECK(flaggedTiles(LAKE_ROW, SMALL_SIZE) == SMALL_SIZE);
     CHECK(waterTiles(MID_ROW, MID_SIZE) == MID_SIZE);
     CHECK(flaggedTiles(MID_ROW, MID_SIZE) == MID_SIZE);
     CHECK(waterTiles(LARGE_ROW, LARGE_SIZE) == LARGE_SIZE);

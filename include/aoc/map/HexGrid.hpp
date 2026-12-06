@@ -802,7 +802,8 @@ public:
 
     /// Per-tile lake flag -- 1 if this water tile is a lake (positive
     /// generation: tectonic rift, endorheic, glacial, volcanic), 0 if
-    /// open ocean. Lakes still use TerrainType::ShallowWater so existing
+    /// open ocean, 2 on land where a lake dried up (gen::DRIED_LAKE_BED).
+    /// Lakes still use TerrainType::ShallowWater so existing
     /// game code treats them as fishable water.
     [[nodiscard]] const std::vector<uint8_t>& lakeFlag() const { return this->m_lakeFlag; }
     void setLakeFlag(std::vector<uint8_t> v) { this->m_lakeFlag = std::move(v); }

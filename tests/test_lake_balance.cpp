@@ -11,6 +11,7 @@
 #include "aoc/map/Terrain.hpp"
 #include "aoc/map/gen/Drainage.hpp"
 #include "aoc/map/gen/LakeBalance.hpp"
+#include "aoc/map/gen/Lakes.hpp"
 #include "aoc/map/gen/TileClimate.hpp"
 
 #include <algorithm>
@@ -126,33 +127,54 @@ TEST_CASE("a lake that receives more than it loses keeps its whole basin") {
 }
 
 TEST_CASE("a lake that loses more than it receives shrinks to the lowest tiles that balance it") {
-    // Arrange: 150 m3/s balances 150 / 0.037348 = 4016 km2, more than four tiles hold.
+    // Arrange: 150 m3/s balances 150 / 0.037348 = 4016 km2, four tiles to the nearest tile.
     LakeWorld world = sixTileLake();
 
     // Act.
     const aoc::map::gen::LakeFate fate = settleSixTileLake(world, 150.0f);
 
-    // Assert: the five lowest tiles stay water; the highest is dry desert, no longer a lake.
+    // Assert: the four lowest tiles stay water; the two highest are a dry desert lake bed.
     CHECK(fate == aoc::map::gen::LakeFate::Shrinks);
-    for (int32_t col = 2; col < 7; ++col) {
+    for (int32_t col = 2; col < 6; ++col) {
         CHECK(aoc::map::isWater(world.grid.terrain(at(col, 3))));
+        CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(col, 3))] == 1u);
     }
-    CHECK(world.grid.terrain(at(7, 3)) == aoc::map::TerrainType::Desert);
-    CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(7, 3))] == 0u);
-    CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(2, 3))] == 1u);
+    for (int32_t col = 6; col < 8; ++col) {
+        CHECK(world.grid.terrain(at(col, 3)) == aoc::map::TerrainType::Desert);
+        CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(col, 3))] ==
+              aoc::map::gen::DRIED_LAKE_BED);
+    }
 }
 
-TEST_CASE("a lake whose inflow holds fewer than four tiles dries up entirely") {
-    // Arrange: 100 m3/s balances 2677 km2, three tiles.
+TEST_CASE("a lake whose inflow holds fewer than four tiles keeps them as a small lake") {
+    // Arrange: 100 m3/s balances 2677 km2, three tiles to the nearest tile.
     LakeWorld world = sixTileLake();
 
     // Act.
     const aoc::map::gen::LakeFate fate = settleSixTileLake(world, 100.0f);
 
     // Assert.
+    CHECK(fate == aoc::map::gen::LakeFate::Shrinks);
+    for (int32_t col = 2; col < 5; ++col) {
+        CHECK(aoc::map::isWater(world.grid.terrain(at(col, 3))));
+    }
+    for (int32_t col = 5; col < 8; ++col) {
+        CHECK(world.grid.terrain(at(col, 3)) == aoc::map::TerrainType::Desert);
+    }
+}
+
+TEST_CASE("a lake whose inflow holds under half a tile dries up and leaves its bed marked") {
+    // Arrange: 15 m3/s balances 402 km2, 0.4 of a tile.
+    LakeWorld world = sixTileLake();
+
+    // Act.
+    const aoc::map::gen::LakeFate fate = settleSixTileLake(world, 15.0f);
+
+    // Assert.
     CHECK(fate == aoc::map::gen::LakeFate::DriesUp);
     for (int32_t col = 2; col < 8; ++col) {
         CHECK(world.grid.terrain(at(col, 3)) == aoc::map::TerrainType::Desert);
-        CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(col, 3))] == 0u);
+        CHECK(world.grid.lakeFlag()[static_cast<std::size_t>(at(col, 3))] ==
+              aoc::map::gen::DRIED_LAKE_BED);
     }
 }

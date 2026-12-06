@@ -353,8 +353,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
             // A 100 m floor would give a tighter 1.0 % but leaves two of the five
             // seeds with no lakes at all, which is the failure this replaced.
             //
-            // 4 tiles is the smallest basin that is a basin rather than one pit
-            // cell and its immediate neighbours.
+            // One tile is enough: on this grid Earth's large lakes cover 1 to 3 tiles each.
             constexpr float LAKE_MIN_DEPTH_M = 50.0f;
             const aoc::map::gen::LakeResult lakes =
                 aoc::map::gen::findEndorheicLakes(grid, elevationMap, waterThreshold,

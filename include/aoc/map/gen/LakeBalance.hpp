@@ -27,7 +27,7 @@ struct Lakes {
 enum class LakeFate : uint8_t {
     Overflows, ///< At least as much reaches it as it loses: it fills its basin and spills.
     Shrinks,   ///< It keeps only the lowest part of its basin, as much as its inflow can hold.
-    DriesUp,   ///< Its inflow could hold fewer than MIN_LAKE_TILES: the basin lies dry.
+    DriesUp,   ///< Its inflow could hold fewer than MIN_LAKE_TILES: the basin lies dry, a salt pan.
 };
 
 /// Per-tile measures the balance reads, indexed by tile.
@@ -53,7 +53,8 @@ struct LakeWater {
                                              const std::vector<float>& tileAreaKm2);
 
 /// Shrinks each lake that loses more than reaches it to the lowest tiles its inflow can hold, or
-/// dries it when that is fewer than MIN_LAKE_TILES, and returns every lake's fate.
+/// dries it when that is fewer than MIN_LAKE_TILES, marks dried tiles DRIED_LAKE_BED and returns
+/// every lake's fate.
 [[nodiscard]] std::vector<LakeFate> settleLakes(HexGrid& grid, const Lakes& lakes,
                                                 const LakeWater& water, const TileMeasures& tiles,
                                                 const TileClimate& climate);

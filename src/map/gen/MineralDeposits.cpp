@@ -8,6 +8,7 @@
 
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/HexGrid.hpp"
+#include "aoc/map/gen/Lakes.hpp"
 #include "aoc/map/gen/Noise.hpp"
 #include "aoc/simulation/resource/ResourceTypes.hpp"
 
@@ -233,6 +234,13 @@ bool touchesWater(const HexGrid& grid, int32_t tile, bool lake) {
     return false;
 }
 
+/// Whether the tile is land left where a lake dried up.
+bool isDriedLakeBed(const HexGrid& grid, int32_t tile) {
+    const std::vector<uint8_t>& lakeFlag = grid.lakeFlag();
+    const std::size_t at                 = static_cast<std::size_t>(tile);
+    return at < lakeFlag.size() && lakeFlag[at] == DRIED_LAKE_BED;
+}
+
 /// How strongly today's climate rots the tile's rock into laterite, 0 to 1.
 float hotWetClimate(const HexGrid& grid, int32_t tile) {
     const TerrainType terrain = grid.terrain(tile);
@@ -255,7 +263,8 @@ void addSurfaceSettings(const HexGrid& grid, int32_t tile, OreSettings& settings
     settings.set(OreSetting::Laterite, hotWet);
     settings.set(OreSetting::NickelLaterite, hotWet * settings.of(OreSetting::Suture));
     settings.set(OreSetting::Desert, desert ? 1.0f : 0.0f);
-    settings.set(OreSetting::SaltPan, desert && touchesWater(grid, tile, true) ? 1.0f : 0.0f);
+    const bool saltPan = isDriedLakeBed(grid, tile) || (desert && touchesWater(grid, tile, true));
+    settings.set(OreSetting::SaltPan, saltPan ? 1.0f : 0.0f);
     settings.set(OreSetting::BeachSand, seaShore ? lerp(BEACH_FLOOR, 1.0f, hardRock) : 0.0f);
     settings.set(OreSetting::Upland, grid.feature(tile) == FeatureType::Hills ? 1.0f : 0.0f);
 }

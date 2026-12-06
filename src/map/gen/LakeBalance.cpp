@@ -28,6 +28,7 @@ constexpr float SECONDS_PER_YEAR      = 31557600.0f;
 constexpr float SQUARE_METRES_PER_KM2 = 1.0e6f;
 constexpr float MM_PER_M              = 1000.0f;
 constexpr int8_t LOWLAND_ELEVATION    = 0;
+constexpr float KEPT_SHARE            = 0.5f; // a tile stays lake when its inflow fills this share
 
 /// Whether the tile is inland water carrying the lake flag.
 bool isLakeTile(const HexGrid& grid, const std::vector<uint8_t>& lakeFlag, int32_t tile) {
@@ -54,7 +55,7 @@ std::vector<int32_t> lakeAround(const HexGrid& grid, const std::vector<uint8_t>&
     return members;
 }
 
-/// The lowest of `lakeTiles` whose areas together reach `areaKm2`; none when it is not positive.
+/// The lowest of `lakeTiles` that `areaKm2` of water fills, each kept tile at least half full.
 std::vector<int32_t> lowestTilesHolding(std::vector<int32_t> lakeTiles, const TileMeasures& tiles,
                                         float areaKm2) {
     std::sort(lakeTiles.begin(), lakeTiles.end(), [&tiles](int32_t a, int32_t b) {
@@ -64,11 +65,12 @@ std::vector<int32_t> lowestTilesHolding(std::vector<int32_t> lakeTiles, const Ti
     std::vector<int32_t> kept;
     float heldKm2 = 0.0f;
     for (const int32_t tile : lakeTiles) {
-        if (heldKm2 >= areaKm2) {
+        const float tileKm2 = tiles.areaKm2[static_cast<std::size_t>(tile)];
+        if (heldKm2 + KEPT_SHARE * tileKm2 > areaKm2) {
             break;
         }
         kept.push_back(tile);
-        heldKm2 += tiles.areaKm2[static_cast<std::size_t>(tile)];
+        heldKm2 += tileKm2;
     }
     return kept;
 }
@@ -150,7 +152,7 @@ std::vector<LakeFate> settleLakes(HexGrid& grid, const Lakes& lakes, const LakeW
         for (const int32_t tile : members) {
             if (std::find(kept.begin(), kept.end(), tile) == kept.end()) {
                 dryOut(grid, tile, climate);
-                lakeFlag[static_cast<std::size_t>(tile)] = 0u;
+                lakeFlag[static_cast<std::size_t>(tile)] = DRIED_LAKE_BED;
             }
         }
     }
