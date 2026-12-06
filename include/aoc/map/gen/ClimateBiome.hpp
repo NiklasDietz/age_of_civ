@@ -16,6 +16,7 @@
 #include "aoc/map/MapGenerator.hpp"
 #include "aoc/map/Terrain.hpp"
 #include "aoc/map/gen/TileClimate.hpp"
+#include "aoc/map/gen/TileGeology.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -77,7 +78,7 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                          const std::vector<float>& elevationMap,
                          const std::vector<int32_t>& distFromCoast,
                          const std::vector<float>& orogeny, const std::vector<uint8_t>& isWater,
-                         float waterThreshold, TileClimate& outClimate);
+                         const TileGeology& geology, float waterThreshold, TileClimate& outClimate);
 
 } // namespace gen
 } // namespace aoc::map

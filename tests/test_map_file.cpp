@@ -52,7 +52,7 @@ aoc::map::HexGrid sampleGrid() {
     grid.setRockType(std::vector<uint8_t>(tiles, 7));
     grid.setGreenhouseCrop(4, 42);
     grid.setHotspots({{0.1f, 0.2f}, {0.3f, 0.4f}});
-    grid.setPlateMergesAbsorbed({3, -1, 7});
+    grid.setPlateLandFrac({0.1f, 0.9f, 0.5f});
     return grid;
 }
 
@@ -80,7 +80,7 @@ TEST_CASE("every layer survives a save/load round trip") {
     original.visitLayers(snapshot);
     aoc::test::LayerCompare compare{snapshot};
     loaded.visitLayers(compare);
-    CHECK(compare.seen >= 39);
+    CHECK(compare.seen >= 38);
     CHECK_MESSAGE(compare.mismatched == 0, "first differing layer: " << compare.firstMismatch);
     std::filesystem::remove(path);
 }

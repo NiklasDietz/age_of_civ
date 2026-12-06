@@ -33,7 +33,6 @@ void HexGrid::visitLayersImpl(Self& self, Visitor&& visitor) {
     visitor("plateMotion", self.m_plateMotion);
     visitor("plateCenter", self.m_plateCenter);
     visitor("plateLandFrac", self.m_plateLandFrac);
-    visitor("plateMergesAbsorbed", self.m_plateMergesAbsorbed);
     visitor("sphereFieldElevationSnapshot", self.m_sphereFieldElevationSnapshot);
     visitor("rowLatitudeDeg", self.m_rowLatitudeDeg);
     visitor("crustAgeTile", self.m_crustAgeTile);

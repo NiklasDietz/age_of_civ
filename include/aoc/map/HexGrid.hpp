@@ -710,13 +710,6 @@ public:
     /// Per-plate landFraction (0 = oceanic, 1 = continental).
     [[nodiscard]] const std::vector<float>& plateLandFrac() const { return this->m_plateLandFrac; }
     void setPlateLandFrac(std::vector<float> v) { this->m_plateLandFrac = std::move(v); }
-    /// Per-plate count of merger events absorbed (Wilson-cycle history).
-    [[nodiscard]] const std::vector<int32_t>& plateMergesAbsorbed() const {
-        return this->m_plateMergesAbsorbed;
-    }
-    void setPlateMergesAbsorbed(std::vector<int32_t> v) {
-        this->m_plateMergesAbsorbed = std::move(v);
-    }
 
     /// The planet's elevation in metres on a latitude-longitude raster (720 lon *
     /// 360 lat, row-major, latitude is the slow axis), written by
@@ -860,7 +853,6 @@ private:
     std::vector<std::pair<float, float>> m_plateMotion;
     std::vector<std::pair<float, float>> m_plateCenter;
     std::vector<float> m_plateLandFrac;
-    std::vector<int32_t> m_plateMergesAbsorbed;
     /// The planet's elevation raster for the globe view (720 x 360, row-major).
     std::vector<float> m_sphereFieldElevationSnapshot;
     /// Latitude (deg, north positive) at the centre of each grid row,

@@ -64,7 +64,6 @@ std::array<uint8_t, tectonics::MAX_PLATES> publishPlates(const tectonics::Tecton
         centers.push_back(mapPosition(layout, plate.center));
         landShares.push_back(plate.continentalShare);
     }
-    grid.setPlateMergesAbsorbed(std::vector<int32_t>(motions.size(), 0));
     grid.setPlateMotions(std::move(motions));
     grid.setPlateCenters(std::move(centers));
     grid.setPlateLandFrac(std::move(landShares));

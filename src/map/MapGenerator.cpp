@@ -300,7 +300,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     // 2026-05-03: 2-D climate model + biome assignment extracted to
     // gen/ClimateBiome.cpp.
     aoc::map::gen::runClimateBiomePass(grid, config, rng, elevationMap, distFromCoast, orogeny,
-                                       thresholds.isWater, waterThreshold, outFields.climate);
+                                       thresholds.isWater, outFields.geology, waterThreshold,
+                                       outFields.climate);
 
     // Rain shadows come from the upwind precipitation trace (gen/Precipitation.cpp); no post-pass.
     (void)config;

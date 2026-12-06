@@ -409,3 +409,11 @@ TEST_CASE("the same seed places the same minerals and another seed does not") {
     CHECK(same);
     CHECK(differing);
 }
+
+TEST_CASE("a belt stands apart from the craton until 450 My and has merged into it by 900 My") {
+    CHECK(aoc::map::gen::beltRemaining(0.0f) == 1.0f);
+    CHECK(aoc::map::gen::beltRemaining(450.0f) == 1.0f);
+    CHECK(aoc::map::gen::beltRemaining(675.0f) == doctest::Approx(0.5f));
+    CHECK(aoc::map::gen::beltRemaining(900.0f) == 0.0f);
+    CHECK(aoc::map::gen::beltRemaining(aoc::map::gen::NO_EVENT_MY) == 0.0f);
+}

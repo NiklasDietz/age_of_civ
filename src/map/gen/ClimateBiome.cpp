@@ -77,6 +77,9 @@ constexpr float MAT_COS_EXPONENT = 1.1f;
 /// non-mountain land, which is where Earth's ~25 % hill share sits.
 constexpr float HILL_RELIEF_M_PER_100KM = 200.0f;
 
+/// Chance that a flat tile of a worn collision belt is hill country.
+constexpr float WORN_BELT_HILL_CHANCE = 0.30f;
+
 /// `elevationMap` is `surfaceElevationM / 5000` (MapGenerator's world-frame
 /// sample), so one unitless elevation step is this many metres.
 constexpr float ELEV_UNIT_TO_M = 5000.0f;
@@ -210,6 +213,14 @@ constexpr float ENSO_GONE_DEG    = 24.0f;
     return std::exp(skew * ENSO_RAIN_SHIFT * reach * (westProx - eastProx));
 }
 
+/// Share, 0 to 1, of a collision belt still standing under the tile; 0 off stacked crust.
+[[nodiscard]] float wornCollisionBelt(const TileGeology& geology, std::size_t tile) {
+    if (geology.stackedKm[tile] <= 0.0f) {
+        return 0.0f;
+    }
+    return beltRemaining(geology.orogenyAgeMy[tile]);
+}
+
 } // namespace
 
 float potentialEvapotranspirationMm(float temperatureC) {
@@ -295,7 +306,8 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                          const std::vector<float>& elevationMap,
                          const std::vector<int32_t>& distFromCoast,
                          const std::vector<float>& orogeny, const std::vector<uint8_t>& isWater,
-                         float waterThreshold, TileClimate& outClimate) {
+                         const TileGeology& geology, float waterThreshold,
+                         TileClimate& outClimate) {
     auto isW                 = [&](std::size_t idx) -> bool { return isWater[idx] != 0u; };
     const int32_t width      = grid.width();
     const int32_t height     = grid.height();
@@ -372,114 +384,6 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
     // Mountain quota set was lifted above the wind block (line ~50)
     // so wind orographic effects can use the same set as mountain
     // placement. No second computation needed here.
-
-    // 2026-05-04: SUTURE-DISTANCE BFS for "eroded orogen remnant" hills.
-    // Tiles within 5 hex of any suture seam (= boundary between two
-    // continental plates, both with landFrac > 0.4) get a probabilistic
-    // hill draw later. Models eroded ancient orogens like the Urals,
-    // Appalachians, Scottish Highlands -- crust that was once a young
-    // mountain belt and survives as rolling hill country once the
-    // peaks have weathered down. Identification rule: a tile is a
-    // "seam tile" iff its plate is continental AND any 4-neighbour
-    // (offset-coords) has a different, continental plate id. We then
-    // multi-source BFS to a max depth of 5.
-    constexpr int32_t SUTURE_BAND_RADIUS = 5;
-    std::vector<int32_t> sutureDist(static_cast<std::size_t>(totalTiles), SUTURE_BAND_RADIUS + 1);
-    {
-        const auto& plateLandFrac    = grid.plateLandFrac();
-        const auto& plateMergesAbsor = grid.plateMergesAbsorbed();
-        const bool platesAvailable   = !plateLandFrac.empty() && !plateMergesAbsor.empty();
-        if (platesAvailable) {
-            // Seed BFS with seam tiles (continent-continent boundary).
-            std::vector<int32_t> frontier;
-            frontier.reserve(static_cast<std::size_t>(totalTiles) / 8u);
-            auto isContinentalPlate = [&](uint8_t pid) -> bool {
-                if (pid == 0xFFu || pid >= plateLandFrac.size()) {
-                    return false;
-                }
-                return plateLandFrac[pid] > 0.40f;
-            };
-            const int32_t dr_even_n[6] = {0, 0, -1, -1, +1, +1};
-            const int32_t dc_even_n[6] = {-1, +1, -1, 0, -1, 0};
-            const int32_t dc_odd_n[6]  = {-1, +1, 0, +1, 0, +1};
-            for (int32_t row = 0; row < height; ++row) {
-                const bool evenRow = ((row & 1) == 0);
-                for (int32_t col = 0; col < width; ++col) {
-                    const int32_t idx = row * width + col;
-                    const uint8_t pid = grid.plateId(idx);
-                    if (!isContinentalPlate(pid)) {
-                        continue;
-                    }
-                    bool seam = false;
-                    for (int32_t k = 0; k < 6 && !seam; ++k) {
-                        int32_t nr = row + dr_even_n[k];
-                        int32_t nc = col + (evenRow ? dc_even_n[k] : dc_odd_n[k]);
-                        if (nr < 0 || nr >= height) {
-                            continue;
-                        }
-                        if (cylClim) {
-                            nc = ((nc % width) + width) % width;
-                        } else if (nc < 0 || nc >= width) {
-                            continue;
-                        }
-                        const int32_t nidx = nr * width + nc;
-                        const uint8_t npid = grid.plateId(nidx);
-                        if (npid == pid) {
-                            continue;
-                        }
-                        if (!isContinentalPlate(npid)) {
-                            continue;
-                        }
-                        // At least one of the two plates must have
-                        // absorbed a merger -- screens out trivial
-                        // (non-collisional) Voronoi neighbours.
-                        const bool merged =
-                            (pid < plateMergesAbsor.size() && plateMergesAbsor[pid] > 0) ||
-                            (npid < plateMergesAbsor.size() && plateMergesAbsor[npid] > 0);
-                        if (merged) {
-                            seam = true;
-                        }
-                    }
-                    if (seam) {
-                        sutureDist[static_cast<std::size_t>(idx)] = 0;
-                        frontier.push_back(idx);
-                    }
-                }
-            }
-            // BFS up to SUTURE_BAND_RADIUS rings outward.
-            for (int32_t depth = 0; depth < SUTURE_BAND_RADIUS; ++depth) {
-                std::vector<int32_t> nextFrontier;
-                nextFrontier.reserve(frontier.size() * 2u);
-                for (int32_t fIdx : frontier) {
-                    const int32_t fr   = fIdx / width;
-                    const int32_t fc   = fIdx % width;
-                    const bool evenRow = ((fr & 1) == 0);
-                    for (int32_t k = 0; k < 6; ++k) {
-                        int32_t nr = fr + dr_even_n[k];
-                        int32_t nc = fc + (evenRow ? dc_even_n[k] : dc_odd_n[k]);
-                        if (nr < 0 || nr >= height) {
-                            continue;
-                        }
-                        if (cylClim) {
-                            nc = ((nc % width) + width) % width;
-                        } else if (nc < 0 || nc >= width) {
-                            continue;
-                        }
-                        const int32_t nidx = nr * width + nc;
-                        if (sutureDist[static_cast<std::size_t>(nidx)] <= depth + 1) {
-                            continue;
-                        }
-                        sutureDist[static_cast<std::size_t>(nidx)] = depth + 1;
-                        nextFrontier.push_back(nidx);
-                    }
-                }
-                frontier = std::move(nextFrontier);
-                if (frontier.empty()) {
-                    break;
-                }
-            }
-        }
-    }
 
     // Obliquity shifts the pole and leaves the equator alone (see
     // POLE_TILT_SENSITIVITY_C). Loop-invariant, so resolve the profile's two
@@ -676,13 +580,11 @@ void runClimateBiomePass(HexGrid& grid, const MapGenerator::Config& config, aoc:
                 bool placeHill = localReliefMPer100Km(grid, elevationMap, waterThreshold, col,
                                                       row) > HILL_RELIEF_M_PER_100KM;
 
-                // Eroded orogen remnant -- within 5 hex of a continent-continent
-                // suture. Deliberately probabilistic: the belt is hill COUNTRY,
-                // not a solid band of hills.
-                if (!placeHill && sutureDist[indexU] <= SUTURE_BAND_RADIUS) {
-                    if (hillRng.nextFloat() < 0.30f) {
-                        placeHill = true;
-                    }
+                // Eroded orogen remnant: crust stacked in a collision, by chance, because the
+                // belt is hill country rather than a solid band of hills.
+                const float wornBelt = wornCollisionBelt(geology, indexU);
+                if (!placeHill && wornBelt > 0.0f) {
+                    placeHill = hillRng.nextFloat() < WORN_BELT_HILL_CHANCE * wornBelt;
                 }
 
                 if (placeHill) {

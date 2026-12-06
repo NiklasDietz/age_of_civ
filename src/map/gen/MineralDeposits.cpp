@@ -21,14 +21,12 @@ namespace aoc::map::gen {
 
 namespace {
 
-constexpr float ARC_MIN_SPAN_MY  = 20.0f;  // a shorter-lived arc leaves no ore worth a tile
-constexpr float ARC_FULL_SPAN_MY = 200.0f; // an arc that burned this long is fully endowed
-constexpr float ARC_YOUNG_MY     = 40.0f;  // quiet no longer than this, it keeps its shallow ores
-constexpr float ARC_OLD_MY       = 180.0f; // quiet this long, only its roots are left
-constexpr float BELT_FADING_MY   = 450.0f; // older arc roots and sutures start to merge into craton
-constexpr float BELT_GONE_MY     = 900.0f;
-constexpr float SUTURE_MIN_KM    = 2.0f;
-constexpr float SUTURE_FULL_KM   = 80.0f;
+constexpr float ARC_MIN_SPAN_MY    = 20.0f;  // a shorter-lived arc leaves no ore worth a tile
+constexpr float ARC_FULL_SPAN_MY   = 200.0f; // an arc that burned this long is fully endowed
+constexpr float ARC_YOUNG_MY       = 40.0f;  // quiet no longer than this, it keeps its shallow ores
+constexpr float ARC_OLD_MY         = 180.0f; // quiet this long, only its roots are left
+constexpr float SUTURE_MIN_KM      = 2.0f;
+constexpr float SUTURE_FULL_KM     = 80.0f;
 constexpr float CRATON_YOUNGEST_MY = 1500.0f;
 constexpr float CRATON_FULL_MY     = 3200.0f;
 constexpr float QUIET_FROM_MY      = 150.0f; // crust disturbed later than this is no craton
@@ -367,8 +365,8 @@ int32_t placeGood(HexGrid& grid, const std::vector<OreSettings>& settings,
 OreSettings crustSettings(const TileGeology& geology, std::size_t tile) {
     const float endowed    = ramp(geology.arcSpanMy[tile], ARC_MIN_SPAN_MY, ARC_FULL_SPAN_MY);
     const float worn       = ramp(geology.arcAgeMy[tile], ARC_YOUNG_MY, ARC_OLD_MY);
-    const float arcKept    = 1.0f - ramp(geology.arcAgeMy[tile], BELT_FADING_MY, BELT_GONE_MY);
-    const float sutureKept = 1.0f - ramp(geology.orogenyAgeMy[tile], BELT_FADING_MY, BELT_GONE_MY);
+    const float arcKept    = beltRemaining(geology.arcAgeMy[tile]);
+    const float sutureKept = beltRemaining(geology.orogenyAgeMy[tile]);
     const float lastStirMy =
         std::min({geology.arcAgeMy[tile], geology.orogenyAgeMy[tile], geology.riftAgeMy[tile]});
     const float ancient = ramp(geology.crustAgeMy[tile], CRATON_YOUNGEST_MY, CRATON_FULL_MY);

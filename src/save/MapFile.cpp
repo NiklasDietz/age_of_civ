@@ -181,10 +181,9 @@ using LayerReader = std::function<bool(ReadBuffer&, LayerKind, uint32_t)>;
 
 /// Vector layers sized by something other than the tile count: per plate, per
 /// hotspot, per row, and the fixed-size sphere raster.
-constexpr std::array<std::string_view, 7> NON_TILE_LAYERS = {
-    "hotspots",       "plateMotion",  "plateCenter",
-    "plateLandFrac",  "plateMergesAbsorbed",
-    "sphereFieldElevationSnapshot", "rowLatitudeDeg",
+constexpr std::array<std::string_view, 6> NON_TILE_LAYERS = {
+    "hotspots",       "plateMotion", "plateCenter", "plateLandFrac", "sphereFieldElevationSnapshot",
+    "rowLatitudeDeg",
 };
 
 /// visitLayers() visitor: one LayerReader per layer name, bound to the grid
