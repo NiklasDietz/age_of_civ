@@ -5,6 +5,7 @@
 
 #include "aoc/map/ReliefShade.hpp"
 
+#include "aoc/map/FogOfWar.hpp"
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/Terrain.hpp"
 
@@ -63,7 +64,7 @@ float reliefHeight(const HexGrid& grid, int32_t index) {
     return height;
 }
 
-float reliefShadeFactor(const HexGrid& grid, int32_t index) {
+float reliefShadeFactor(const HexGrid& grid, const FogOfWar& fog, PlayerId viewer, int32_t index) {
     if (isWater(grid.terrain(index))) {
         return NEUTRAL;
     }
@@ -74,7 +75,11 @@ float reliefShadeFactor(const HexGrid& grid, int32_t index) {
         if (!grid.isValid(neighbours[dir])) {
             continue;
         }
-        const float drop = self - reliefHeight(grid, grid.toIndex(neighbours[dir]));
+        const int32_t neighbour = grid.toIndex(neighbours[dir]);
+        if (fog.visibility(viewer, neighbour) == TileVisibility::Unseen) {
+            continue;
+        }
+        const float drop = self - reliefHeight(grid, neighbour);
         slope += lightWeight(dir) * drop;
     }
     return std::clamp(NEUTRAL + SHADE_PER_SLOPE * slope, NEUTRAL - MAX_DARKEN,

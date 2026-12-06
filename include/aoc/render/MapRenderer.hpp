@@ -90,10 +90,9 @@ public:
     }
 
 private:
-    void drawTile(vulkan_app::renderer::Renderer2D& renderer2d,
-                  const aoc::map::HexGrid& grid,
-                  int32_t tileIndex, float cx, float cy,
-                  bool dimmed = false) const;
+    void drawTile(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::map::HexGrid& grid,
+                  const aoc::map::FogOfWar& fog, PlayerId viewingPlayer, int32_t tileIndex,
+                  float cx, float cy) const;
 
     void drawRiverEdges(vulkan_app::renderer::Renderer2D& renderer2d,
                         uint8_t riverMask, float cx, float cy) const;

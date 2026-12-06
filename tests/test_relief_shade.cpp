@@ -6,6 +6,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 
+#include "aoc/core/Types.hpp"
+#include "aoc/map/FogOfWar.hpp"
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/HexGrid.hpp"
 #include "aoc/map/ReliefShade.hpp"
@@ -55,6 +57,22 @@ bool bitEqual(float a, float b) {
     return std::memcmp(&a, &b, sizeof(float)) == 0;
 }
 
+constexpr aoc::PlayerId VIEWER = 0;
+
+/// Fog in which the viewer has seen every tile of the grid.
+aoc::map::FogOfWar allSeen(const HexGrid& grid) {
+    aoc::map::FogOfWar fog;
+    fog.initialize(grid.tileCount(), 1);
+    for (int32_t i = 0; i < grid.tileCount(); ++i) {
+        fog.setVisibility(VIEWER, i, aoc::map::TileVisibility::Revealed);
+    }
+    return fog;
+}
+
+float shadeAllSeen(const HexGrid& grid, int32_t index) {
+    return aoc::map::reliefShadeFactor(grid, allSeen(grid), VIEWER, index);
+}
+
 } // namespace
 
 TEST_CASE("the light-side neighbour index really lies up and to the left on screen") {
@@ -71,11 +89,11 @@ TEST_CASE("the light-side neighbour index really lies up and to the left on scre
 
 TEST_CASE("a flat neighbourhood is neutral, at any tier") {
     HexGrid grid = flatPlain();
-    CHECK(bitEqual(aoc::map::reliefShadeFactor(grid, centre(grid)), 1.0f));
+    CHECK(bitEqual(shadeAllSeen(grid, centre(grid)), 1.0f));
     for (int32_t i = 0; i < grid.tileCount(); ++i) {
         grid.setElevation(i, 2);
     }
-    CHECK(bitEqual(aoc::map::reliefShadeFactor(grid, centre(grid)), 1.0f));
+    CHECK(bitEqual(shadeAllSeen(grid, centre(grid)), 1.0f));
 }
 
 TEST_CASE("water is neutral even beside a mountain") {
@@ -84,7 +102,7 @@ TEST_CASE("water is neutral even beside a mountain") {
     grid.setTerrain(sea, TerrainType::Ocean);
     grid.setElevation(sea, -1);
     makeMountain(grid, neighbourIndex(grid, DIR_TOWARD_LIGHT));
-    CHECK(bitEqual(aoc::map::reliefShadeFactor(grid, sea), 1.0f));
+    CHECK(bitEqual(shadeAllSeen(grid, sea), 1.0f));
 }
 
 TEST_CASE("a mountain with its lower neighbour toward the light is brighter than one away") {
@@ -105,8 +123,8 @@ TEST_CASE("a mountain with its lower neighbour toward the light is brighter than
             dark.setTerrain(neighbourIndex(dark, dir), TerrainType::Mountain);
         }
     }
-    const float toward = aoc::map::reliefShadeFactor(lit, centre(lit));
-    const float away   = aoc::map::reliefShadeFactor(dark, centre(dark));
+    const float toward = shadeAllSeen(lit, centre(lit));
+    const float away   = shadeAllSeen(dark, centre(dark));
     CHECK(toward > 1.0f);
     CHECK(away < 1.0f);
     CHECK(toward > away);
@@ -129,11 +147,29 @@ TEST_CASE("the factor stays inside its clamp and repeats exactly") {
     for (std::size_t dir = 0; dir < 6; ++dir) {
         makeMountain(grid, neighbourIndex(grid, dir));
     }
-    const float first  = aoc::map::reliefShadeFactor(grid, centre(grid));
-    const float second = aoc::map::reliefShadeFactor(grid, centre(grid));
+    const float first  = shadeAllSeen(grid, centre(grid));
+    const float second = shadeAllSeen(grid, centre(grid));
     CHECK(bitEqual(first, second));
     CHECK(first >= 0.75f);
     CHECK(first <= 1.25f);
+}
+
+TEST_CASE("a seen tile beside an unseen mountain is shaded as if that neighbour were level") {
+    // Arrange: a mountain on the far side from the light, which darkens the tile when it is seen.
+    HexGrid grid             = flatPlain();
+    const int32_t tile       = centre(grid);
+    const int32_t hiddenPeak = neighbourIndex(grid, DIR_TOWARD_LIGHT);
+    makeMountain(grid, hiddenPeak);
+    aoc::map::FogOfWar fog = allSeen(grid);
+    fog.setVisibility(VIEWER, hiddenPeak, aoc::map::TileVisibility::Unseen);
+
+    // Act
+    const float seenPeak   = shadeAllSeen(grid, tile);
+    const float unseenPeak = aoc::map::reliefShadeFactor(grid, fog, VIEWER, tile);
+
+    // Assert: the seen mountain shades the tile, the unseen one leaves it neutral.
+    CHECK(seenPeak < 1.0f);
+    CHECK(bitEqual(unseenPeak, 1.0f));
 }
 
 TEST_CASE("a tile on the map edge treats off-map neighbours as level") {
@@ -141,6 +177,5 @@ TEST_CASE("a tile on the map edge treats off-map neighbours as level") {
     for (int32_t i = 0; i < grid.tileCount(); ++i) {
         grid.setElevation(i, 2);
     }
-    CHECK(bitEqual(aoc::map::reliefShadeFactor(grid, grid.toIndex(aoc::hex::OffsetCoord{0, 0})),
-                   1.0f));
+    CHECK(bitEqual(shadeAllSeen(grid, grid.toIndex(aoc::hex::OffsetCoord{0, 0})), 1.0f));
 }

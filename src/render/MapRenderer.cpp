@@ -103,15 +103,16 @@ void MapRenderer::draw(vulkan_app::renderer::Renderer2D& renderer2d, const aoc::
             // culling visible tiles at low zoom. Better to render a few
             // off-edge hexes than leave the user with a half-blank view.
 
-            this->drawTile(renderer2d, grid, index, cx, cy,
-                           vis == aoc::map::TileVisibility::Revealed);
+            this->drawTile(renderer2d, grid, fog, viewingPlayer, index, cx, cy);
         }
     }
 }
 
 void MapRenderer::drawTile(vulkan_app::renderer::Renderer2D& renderer2d,
-                           const aoc::map::HexGrid& grid, int32_t tileIndex, float cx, float cy,
-                           bool dimmed) const {
+                           const aoc::map::HexGrid& grid, const aoc::map::FogOfWar& fog,
+                           PlayerId viewingPlayer, int32_t tileIndex, float cx, float cy) const {
+    const bool dimmed =
+        fog.visibility(viewingPlayer, tileIndex) == aoc::map::TileVisibility::Revealed;
     const float hs = this->m_hexSize;
     float points[12];
     hex::hexVertices(cx, cy, hs, points);
@@ -146,7 +147,7 @@ void MapRenderer::drawTile(vulkan_app::renderer::Renderer2D& renderer2d,
     }
 
     {
-        const float shade = map::reliefShadeFactor(grid, tileIndex);
+        const float shade = map::reliefShadeFactor(grid, fog, viewingPlayer, tileIndex);
         r                 = std::min(r * shade, 1.0f);
         g                 = std::min(g * shade, 1.0f);
         b                 = std::min(b * shade, 1.0f);
@@ -609,7 +610,7 @@ void MapRenderer::drawToBuffer(DrawCommandBuffer& buffer, const aoc::map::HexGri
             float g = std::clamp(baseColor.g + tint.g, 0.0f, 1.0f);
             float b = std::clamp(baseColor.b + tint.b, 0.0f, 1.0f);
 
-            const float shade = map::reliefShadeFactor(grid, index);
+            const float shade = map::reliefShadeFactor(grid, fog, viewingPlayer, index);
             r                 = std::min(r * shade, 1.0f);
             g                 = std::min(g * shade, 1.0f);
             b                 = std::min(b * shade, 1.0f);
