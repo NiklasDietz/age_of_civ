@@ -29,6 +29,15 @@ struct WindDirection {
     float north = 0.0f;
 };
 
+/// What the rain model reads of a planet: its heights and how much land surrounds each point.
+struct RainField {
+    GlobeRaster elevationM;
+    GlobeRaster landShare; ///< Share of land within about 1500 km, 0 to 1.
+};
+
+/// The rain field of a planet whose height above sea level in metres is `elevationM`.
+[[nodiscard]] RainField makeRainField(GlobeRaster elevationM);
+
 /// Where the surface wind blows toward with the belts at their mean latitude: trades, westerlies
 /// or polar easterlies, turned a little by a smooth field fixed by `seed`.
 [[nodiscard]] WindDirection prevailingWind(LatLon point, uint64_t seed);
@@ -36,8 +45,7 @@ struct WindDirection {
 /// Precipitable water, mm, of air that has crossed open ocean at the given air temperature.
 [[nodiscard]] float oceanColumnWaterMm(float temperatureC);
 
-/// Mean annual precipitation, mm per year, over the belts' yearly migration, at a point of a
-/// planet whose height above sea level in metres is `elevationM`.
-[[nodiscard]] float precipitationMm(const GlobeRaster& elevationM, LatLon point, uint64_t seed);
+/// Mean annual precipitation, mm per year, over the belts' yearly migration, at a point.
+[[nodiscard]] float precipitationMm(const RainField& field, LatLon point, uint64_t seed);
 
 } // namespace aoc::map::gen

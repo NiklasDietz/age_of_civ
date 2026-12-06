@@ -69,13 +69,12 @@ void raiseRidge(aoc::map::gen::GlobeRaster& raster, const Box& land, float crest
 }
 
 /// Mean precipitation along a latitude circle, mm per year.
-float zonalMeanMm(const aoc::map::gen::GlobeRaster& raster, float latDeg, uint64_t seed) {
+float zonalMeanMm(const aoc::map::gen::RainField& field, float latDeg, uint64_t seed) {
     constexpr int32_t SAMPLES = 36;
     float sumMm               = 0.0f;
     for (int32_t i = 0; i < SAMPLES; ++i) {
         const float lonDeg = -180.0f + 10.0f * static_cast<float>(i);
-        sumMm +=
-            aoc::map::gen::precipitationMm(raster, aoc::map::gen::LatLon{latDeg, lonDeg}, seed);
+        sumMm += aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{latDeg, lonDeg}, seed);
     }
     return sumMm / static_cast<float>(SAMPLES);
 }
@@ -147,7 +146,7 @@ TEST_CASE("trades blow toward the west and the equator, westerlies toward the ea
 TEST_CASE("an all-ocean planet rains most near the equator and least under the subtropical "
           "highs") {
     // Observed zonal-mean ocean rain: about 2200 mm a year near the ITCZ, 400 to 900 mm at 25 deg.
-    const aoc::map::gen::GlobeRaster ocean = oceanPlanet();
+    const aoc::map::gen::RainField ocean = aoc::map::gen::makeRainField(oceanPlanet());
     for (const uint64_t seed : SEEDS) {
         const float equatorialMm  = zonalMeanMm(ocean, 3.0f, seed);
         const float subtropicalMm = zonalMeanMm(ocean, 25.0f, seed);
@@ -164,27 +163,59 @@ TEST_CASE("in the trades the east coast of a continent is wetter than its west c
     // Observed at 19-20 S in Australia: Townsville 1130 mm against Port Hedland 320 mm.
     aoc::map::gen::GlobeRaster raster = oceanPlanet();
     raise(raster, Box{10.0f, 30.0f, 0.0f, 40.0f}, LOWLAND_M);
+    const aoc::map::gen::RainField field = aoc::map::gen::makeRainField(raster);
     for (const uint64_t seed : SEEDS) {
         const float eastCoastMm =
-            aoc::map::gen::precipitationMm(raster, aoc::map::gen::LatLon{20.0f, 39.0f}, seed);
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{20.0f, 39.0f}, seed);
         const float westCoastMm =
-            aoc::map::gen::precipitationMm(raster, aoc::map::gen::LatLon{20.0f, 1.0f}, seed);
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{20.0f, 1.0f}, seed);
 
         CHECK(eastCoastMm > 2.0f * westCoastMm);
     }
 }
 
 TEST_CASE("in the westerlies the windward coast is wetter than the interior") {
-    // Observed at 47-49 N: Brest 1100 mm against Volgograd, 3000 km inland, 380 mm.
+    // Observed at 47-49 N: Brest 1100 mm against Volgograd, 3000 km inland, 380 mm. The land
+    // runs on far to the east, as Eurasia does, so the interior is not near an east coast.
     aoc::map::gen::GlobeRaster raster = oceanPlanet();
-    raise(raster, Box{35.0f, 55.0f, 0.0f, 40.0f}, LOWLAND_M);
+    raise(raster, Box{35.0f, 55.0f, 0.0f, 100.0f}, LOWLAND_M);
+    const aoc::map::gen::RainField field = aoc::map::gen::makeRainField(raster);
     for (const uint64_t seed : SEEDS) {
         const float coastMm =
-            aoc::map::gen::precipitationMm(raster, aoc::map::gen::LatLon{45.0f, 1.0f}, seed);
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{45.0f, 1.0f}, seed);
         const float interiorMm =
-            aoc::map::gen::precipitationMm(raster, aoc::map::gen::LatLon{45.0f, 35.0f}, seed);
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{45.0f, 35.0f}, seed);
 
         CHECK(coastMm > 2.0f * interiorMm);
+    }
+}
+
+TEST_CASE("in the subtropics the east coast of a continent is far wetter than its west coast") {
+    // Observed at 30-33 N: Jacksonville 1300 mm and Shanghai 1160 mm against Agadir 230 mm.
+    aoc::map::gen::GlobeRaster raster = oceanPlanet();
+    raise(raster, Box{12.0f, 58.0f, 0.0f, 60.0f}, LOWLAND_M);
+    const aoc::map::gen::RainField field = aoc::map::gen::makeRainField(raster);
+    for (const uint64_t seed : SEEDS) {
+        const float eastCoastMm =
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{30.0f, 59.0f}, seed);
+        const float westCoastMm =
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{30.0f, 1.0f}, seed);
+
+        CHECK(eastCoastMm >= 800.0f);
+        CHECK(eastCoastMm > 3.0f * westCoastMm);
+    }
+}
+
+TEST_CASE("a west coast under the subtropical high stays desert though ocean air reaches it") {
+    // Observed at 22-25 N: Dakhla 20 mm; the Namib and Baja California coasts get under 100 mm.
+    aoc::map::gen::GlobeRaster raster = oceanPlanet();
+    raise(raster, Box{12.0f, 58.0f, 0.0f, 60.0f}, LOWLAND_M);
+    const aoc::map::gen::RainField field = aoc::map::gen::makeRainField(raster);
+    for (const uint64_t seed : SEEDS) {
+        const float westCoastMm =
+            aoc::map::gen::precipitationMm(field, aoc::map::gen::LatLon{25.0f, 1.0f}, seed);
+
+        CHECK(westCoastMm < 80.0f);
     }
 }
 
@@ -195,13 +226,15 @@ TEST_CASE("a ridge across the westerlies wets its windward slope and dries its l
     raise(flat, land, LOWLAND_M);
     aoc::map::gen::GlobeRaster ridged = flat;
     raiseRidge(ridged, land, 12.0f);
+    const aoc::map::gen::RainField flatField   = aoc::map::gen::makeRainField(flat);
+    const aoc::map::gen::RainField ridgedField = aoc::map::gen::makeRainField(ridged);
     const aoc::map::gen::LatLon windward{45.0f, 10.0f};
     const aoc::map::gen::LatLon lee{45.0f, 17.0f};
     for (const uint64_t seed : SEEDS) {
-        const float flatWindwardMm   = aoc::map::gen::precipitationMm(flat, windward, seed);
-        const float flatLeeMm        = aoc::map::gen::precipitationMm(flat, lee, seed);
-        const float ridgedWindwardMm = aoc::map::gen::precipitationMm(ridged, windward, seed);
-        const float ridgedLeeMm      = aoc::map::gen::precipitationMm(ridged, lee, seed);
+        const float flatWindwardMm   = aoc::map::gen::precipitationMm(flatField, windward, seed);
+        const float flatLeeMm        = aoc::map::gen::precipitationMm(flatField, lee, seed);
+        const float ridgedWindwardMm = aoc::map::gen::precipitationMm(ridgedField, windward, seed);
+        const float ridgedLeeMm      = aoc::map::gen::precipitationMm(ridgedField, lee, seed);
 
         CHECK(ridgedWindwardMm > 1.5f * flatWindwardMm);
         CHECK(ridgedLeeMm < 0.7f * flatLeeMm);
@@ -212,10 +245,11 @@ TEST_CASE("a ridge across the westerlies wets its windward slope and dries its l
 TEST_CASE("the same planet, point and seed give the same rain") {
     aoc::map::gen::GlobeRaster raster = oceanPlanet();
     raise(raster, Box{35.0f, 55.0f, 0.0f, 40.0f}, LOWLAND_M);
+    const aoc::map::gen::RainField field = aoc::map::gen::makeRainField(raster);
     const aoc::map::gen::LatLon point{45.0f, 20.0f};
 
-    const float firstMm  = aoc::map::gen::precipitationMm(raster, point, 7);
-    const float secondMm = aoc::map::gen::precipitationMm(raster, point, 7);
+    const float firstMm  = aoc::map::gen::precipitationMm(field, point, 7);
+    const float secondMm = aoc::map::gen::precipitationMm(field, point, 7);
 
     CHECK(firstMm == secondMm);
 }

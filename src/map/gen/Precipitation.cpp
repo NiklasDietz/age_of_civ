@@ -1,8 +1,8 @@
 /**
  * @file Precipitation.cpp
  * @brief Traces the air that reaches a point back along the prevailing wind, refills it over the
- * ocean, rains it out over land and rising ground, dries or moistens it as its belt sinks or rises,
- * and reads the rain where it arrives.
+ * ocean, rains it out over land and rising ground, dries or moistens it as its belt sinks or rises
+ * (tilted east-west by the summer heating of the land), and reads the rain where it arrives.
  */
 
 #include "aoc/map/gen/Precipitation.hpp"
@@ -16,6 +16,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <utility>
+#include <vector>
 
 namespace aoc::map::gen {
 
@@ -57,9 +59,10 @@ constexpr float WARMEST_AIR_C        = 35.0f;
 constexpr float STEP_KM           = 50.0f;
 constexpr std::size_t FETCH_STEPS = 80; // 4000 km of upwind history
 /// Rain per year per mm of column water at a rain efficiency of 1.
-constexpr float RAIN_RATE_PER_YEAR = 55.0f;
-/// Rain efficiency is this plus the zonal moisture index, so sinking air still rains a little.
-constexpr float EFFICIENCY_FLOOR = 0.25f;
+constexpr float RAIN_RATE_PER_YEAR = 68.8f;
+/// Rain efficiency is this plus the moisture index to EFFICIENCY_POWER, so sinking air keeps water.
+constexpr float EFFICIENCY_FLOOR = 0.07f;
+constexpr float EFFICIENCY_POWER = 1.3f;
 constexpr float METRES_PER_KM    = 1000.0f;
 /// Speed at which the column's water moves, about 5 m/s, the wind where most of the vapour is.
 constexpr float MOISTURE_SPEED_KM_PER_YEAR = 160000.0f;
@@ -80,6 +83,24 @@ constexpr float OROGRAPHIC_GAIN_PER_SLOPE = 0.1f;
 constexpr float MAX_OROGRAPHIC_BOOST      = 4.0f;
 /// Column water below which the loss rate stops growing, so the trace never divides by zero.
 constexpr float MIN_WATER_MM = 0.01f;
+
+/// The land share raster: 2-degree cells, land spread over a Gaussian a continent's heating wide.
+constexpr int32_t LAND_COLUMNS = 180;
+constexpr int32_t LAND_ROWS    = 90;
+constexpr float LAND_CELL_DEG  = 2.0f;
+constexpr float LAND_SPREAD_KM = 1500.0f;
+constexpr float SPREAD_REACH   = 3.0f;  // the kernel stops this many widths out
+constexpr float MIN_CELL_KM    = 50.0f; // keeps the kernel finite in the polar rows
+
+/// Summer heating over land lifts the air on a continent's east side and sinks it to the west
+/// (Rodwell and Hoskins 2001): moisture index per unit of land-share slope across LAND_SPREAD_KM.
+constexpr float HEATING_TILT       = 3.0f;
+constexpr float TILT_FULL_FROM_DEG = 15.0f; // the tilt grows from the equator to here,
+constexpr float TILT_FULL_TO_DEG   = 35.0f; // holds to here
+constexpr float TILT_GONE_DEG      = 60.0f; // and fades out by here
+constexpr float SINKING_GONE_DEG   = 45.0f; // the sinking side fades from TILT_FULL_TO_DEG to here
+constexpr float SLOPE_STEP_DEG     = 1.0f;
+constexpr float FULL_SUMMER_SHIFT_DEG = SEASON_SHIFTS_DEG.back();
 
 float wrapLongitude(float lonDeg) {
     const float turn = 2.0f * HALF_TURN_DEG;
@@ -103,6 +124,92 @@ float beltAngleDeg(float absLatDeg) {
         return lerp(WESTERLY_ANGLE_DEG, POLAR_ANGLE_DEG, smoothstep(t));
     }
     return POLAR_ANGLE_DEG;
+}
+
+/// 0 at `from` or below, 1 at `to` or above, linear between.
+float ramp(float value, float from, float to) {
+    return std::clamp((value - from) / (to - from), 0.0f, 1.0f);
+}
+
+/// Land (1) or water (0) averaged over each cell of the land share raster, from four samples.
+GlobeRaster landCover(const GlobeRaster& elevationM) {
+    GlobeRaster cover{LAND_COLUMNS, LAND_ROWS,
+                      std::vector<float>(static_cast<std::size_t>(LAND_COLUMNS * LAND_ROWS))};
+    constexpr std::array<float, 2> OFFSETS_DEG{0.5f, 1.5f};
+    const float sampleShare = 1.0f / static_cast<float>(OFFSETS_DEG.size() * OFFSETS_DEG.size());
+    for (int32_t row = 0; row < LAND_ROWS; ++row) {
+        for (int32_t column = 0; column < LAND_COLUMNS; ++column) {
+            float share = 0.0f;
+            for (const float up : OFFSETS_DEG) {
+                for (const float across : OFFSETS_DEG) {
+                    const LatLon at{
+                        -QUARTER_TURN_DEG + LAND_CELL_DEG * static_cast<float>(row) + up,
+                        -HALF_TURN_DEG + LAND_CELL_DEG * static_cast<float>(column) + across};
+                    share += elevationM.at(at) > 0.0f ? sampleShare : 0.0f;
+                }
+            }
+            cover.values[static_cast<std::size_t>(row * LAND_COLUMNS + column)] = share;
+        }
+    }
+    return cover;
+}
+
+/// Gaussian weights for cells `cellKm` apart, out to SPREAD_REACH widths or `maxReach` cells.
+std::vector<float> spreadKernel(float cellKm, int32_t maxReach) {
+    const float cells   = SPREAD_REACH * LAND_SPREAD_KM / std::max(cellKm, MIN_CELL_KM);
+    const int32_t reach = std::min(maxReach, static_cast<int32_t>(cells));
+    std::vector<float> weights(static_cast<std::size_t>(2 * reach + 1));
+    for (int32_t offset = -reach; offset <= reach; ++offset) {
+        const float widths = static_cast<float>(offset) * cellKm / LAND_SPREAD_KM;
+        weights[static_cast<std::size_t>(offset + reach)] = std::exp(-0.5f * widths * widths);
+    }
+    return weights;
+}
+
+/// Spreads the raster east-west with each row's own cell width, wrapping in longitude.
+void spreadAlongRows(GlobeRaster& raster) {
+    const float cellKm = LAND_CELL_DEG * DEG_TO_RAD * tectonics::PLANET_RADIUS_KM;
+    std::vector<float> row(static_cast<std::size_t>(raster.columns));
+    for (int32_t r = 0; r < raster.rows; ++r) {
+        const float latDeg = -QUARTER_TURN_DEG + LAND_CELL_DEG * (static_cast<float>(r) + 0.5f);
+        const std::vector<float> weights =
+            spreadKernel(cellKm * std::cos(latDeg * DEG_TO_RAD), raster.columns / 2);
+        const int32_t reach = static_cast<int32_t>(weights.size() / 2);
+        float* const values = &raster.values[static_cast<std::size_t>(r * raster.columns)];
+        for (int32_t column = 0; column < raster.columns; ++column) {
+            float sum    = 0.0f;
+            float weight = 0.0f;
+            for (int32_t offset = -reach; offset <= reach; ++offset) {
+                const int32_t source = (column + offset + raster.columns) % raster.columns;
+                const float w        = weights[static_cast<std::size_t>(offset + reach)];
+                sum += w * values[source];
+                weight += w;
+            }
+            row[static_cast<std::size_t>(column)] = sum / weight;
+        }
+        std::copy(row.begin(), row.end(), values);
+    }
+}
+
+/// Spreads the raster north-south, dropping the weights that would fall beyond a pole.
+void spreadAlongColumns(GlobeRaster& raster) {
+    const std::vector<float> weights =
+        spreadKernel(LAND_CELL_DEG * DEG_TO_RAD * tectonics::PLANET_RADIUS_KM, raster.rows);
+    const int32_t reach            = static_cast<int32_t>(weights.size() / 2);
+    const std::vector<float> input = raster.values;
+    for (int32_t row = 0; row < raster.rows; ++row) {
+        for (int32_t column = 0; column < raster.columns; ++column) {
+            float sum    = 0.0f;
+            float weight = 0.0f;
+            for (int32_t source = std::max(0, row - reach);
+                 source <= std::min(raster.rows - 1, row + reach); ++source) {
+                const float w = weights[static_cast<std::size_t>(source - row + reach)];
+                sum += w * input[static_cast<std::size_t>(source * raster.columns + column)];
+                weight += w;
+            }
+            raster.values[static_cast<std::size_t>(row * raster.columns + column)] = sum / weight;
+        }
+    }
 }
 
 /// One position of the climate belts: the planet's fixed fields and the season's offset.
@@ -150,15 +257,33 @@ LatLon stepUpwind(LatLon from, const Season& season) {
     return LatLon{latDeg, wrapLongitude(from.lonDeg - wind.east * stepDeg / cosLat)};
 }
 
-/// The zonal moisture index of the belt this point sits in: high where air rises, low where it
-/// sinks.
-float beltMoisture(LatLon point, const Season& season) {
-    return zonalMoisture(beltLatitudeDeg(point, season));
+/// Moisture index added by the summer heating of the land: up where land lies to the west, down
+/// where it lies to the east, strongest in summer and in the subtropics.
+float heatingTilt(LatLon point, const Season& season, const GlobeRaster& landShare) {
+    const float absLatDeg = std::abs(point.latDeg);
+    const float reach     = ramp(absLatDeg, 0.0f, TILT_FULL_FROM_DEG) *
+                            (1.0f - ramp(absLatDeg, TILT_FULL_TO_DEG, TILT_GONE_DEG));
+    const float summer    = 0.5f * (1.0f + season.shiftDeg / FULL_SUMMER_SHIFT_DEG);
+    const float cosLat    = std::cos(std::min(absLatDeg, MAX_TRACE_LAT) * DEG_TO_RAD);
+    const float eastward =
+        landShare.at(LatLon{point.latDeg, point.lonDeg + SLOPE_STEP_DEG / cosLat}) -
+        landShare.at(LatLon{point.latDeg, point.lonDeg - SLOPE_STEP_DEG / cosLat});
+    const float slope =
+        eastward / (2.0f * SLOPE_STEP_DEG * DEG_TO_RAD * tectonics::PLANET_RADIUS_KM);
+    const float tilt = -HEATING_TILT * summer * reach * slope * LAND_SPREAD_KM;
+    return tilt >= 0.0f ? tilt
+                        : tilt * (1.0f - ramp(absLatDeg, TILT_FULL_TO_DEG, SINKING_GONE_DEG));
+}
+
+/// The moisture index of the belt this point sits in: high where air rises, low where it sinks.
+float beltMoisture(LatLon point, const Season& season, const GlobeRaster& landShare) {
+    const float zonal = zonalMoisture(beltLatitudeDeg(point, season));
+    return std::clamp(zonal + heatingTilt(point, season, landShare), 0.0f, zonalMoisture(0.0f));
 }
 
 /// How readily the air turns its water into rain.
 float rainEfficiency(float moisture) {
-    return EFFICIENCY_FLOOR + moisture;
+    return EFFICIENCY_FLOOR + std::pow(moisture, EFFICIENCY_POWER);
 }
 
 /// Water of air that has crossed open ocean at this latitude.
@@ -181,12 +306,13 @@ float risingAirShare(float moisture) {
 }
 
 /// The column's water after one more step of the trace, over ocean or over land.
-float carriedWaterMm(float waterMm, LatLon at, const Rise& rise, const Season& season) {
+float carriedWaterMm(float waterMm, LatLon at, const Rise& rise, const Season& season,
+                     const GlobeRaster& landShare) {
     if (rise.heightM <= 0.0f) {
         const float saturatedMm = oceanAirWaterMm(at);
         return saturatedMm + (waterMm - saturatedMm) * std::exp(-STEP_KM / OCEAN_RECHARGE_KM);
     }
-    const float moisture = beltMoisture(at, season);
+    const float moisture = beltMoisture(at, season, landShare);
     const float rainMm   = waterMm * RAIN_RATE_PER_YEAR * rainEfficiency(moisture);
     const float airC =
         zonalMeanAnnualTempC(at.latDeg) - LAPSE_RATE_C_PER_KM * rise.heightM / METRES_PER_KM;
@@ -203,7 +329,8 @@ float carriedWaterMm(float waterMm, LatLon at, const Rise& rise, const Season& s
 }
 
 /// Precipitation at a point with the belts where this season puts them.
-float seasonPrecipitationMm(const GlobeRaster& elevationM, LatLon point, const Season& season) {
+float seasonPrecipitationMm(const RainField& field, LatLon point, const Season& season) {
+    const GlobeRaster& elevationM = field.elevationM;
     std::array<LatLon, FETCH_STEPS + 1> path{};
     path[0] = point;
     for (std::size_t step = 1; step <= FETCH_STEPS; ++step) {
@@ -215,13 +342,15 @@ float seasonPrecipitationMm(const GlobeRaster& elevationM, LatLon point, const S
     float previousM = std::max(0.0f, originM);
     for (std::size_t step = FETCH_STEPS - 1; step > 0; --step) {
         const float heightM = elevationM.at(path[step]);
-        waterMm             = carriedWaterMm(waterMm, path[step], Rise{heightM, previousM}, season);
-        previousM           = std::max(0.0f, heightM);
+        waterMm =
+            carriedWaterMm(waterMm, path[step], Rise{heightM, previousM}, season, field.landShare);
+        previousM = std::max(0.0f, heightM);
     }
     const float riseM = std::max(0.0f, elevationM.at(point) - previousM);
     const float boost =
         std::min(MAX_OROGRAPHIC_BOOST, 1.0f + OROGRAPHIC_GAIN_PER_SLOPE * riseM / STEP_KM);
-    return waterMm * RAIN_RATE_PER_YEAR * rainEfficiency(beltMoisture(point, season)) * boost;
+    return waterMm * RAIN_RATE_PER_YEAR *
+           rainEfficiency(beltMoisture(point, season, field.landShare)) * boost;
 }
 
 } // namespace
@@ -259,10 +388,17 @@ float oceanColumnWaterMm(float temperatureC) {
            std::exp(WATER_GROWTH_PER_C * std::clamp(temperatureC, COLDEST_AIR_C, WARMEST_AIR_C));
 }
 
-float precipitationMm(const GlobeRaster& elevationM, LatLon point, uint64_t seed) {
+RainField makeRainField(GlobeRaster elevationM) {
+    GlobeRaster landShare = landCover(elevationM);
+    spreadAlongRows(landShare);
+    spreadAlongColumns(landShare);
+    return RainField{std::move(elevationM), std::move(landShare)};
+}
+
+float precipitationMm(const RainField& field, LatLon point, uint64_t seed) {
     float sumMm = 0.0f;
     for (const float shiftDeg : SEASON_SHIFTS_DEG) {
-        sumMm += seasonPrecipitationMm(elevationM, point, Season{seed, shiftDeg});
+        sumMm += seasonPrecipitationMm(field, point, Season{seed, shiftDeg});
     }
     return sumMm / static_cast<float>(SEASON_SHIFTS_DEG.size());
 }

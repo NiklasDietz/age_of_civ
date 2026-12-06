@@ -159,7 +159,7 @@ constexpr float ENSO_GONE_DEG    = 24.0f;
 }
 
 /// Mean precipitation over one tile, read at a few points inside it.
-[[nodiscard]] float tilePrecipitationMm(const GlobeRaster& elevationM, MapProjection projection,
+[[nodiscard]] float tilePrecipitationMm(const RainField& rain, MapProjection projection,
                                         const HexGrid& grid, int32_t tile, uint64_t windSeed) {
     const int32_t col   = tile % grid.width();
     const int32_t row   = tile / grid.width();
@@ -177,7 +177,7 @@ constexpr float ENSO_GONE_DEG    = 24.0f;
         if (!shown.valid) {
             continue;
         }
-        sum += precipitationMm(elevationM, shown.coord, windSeed);
+        sum += precipitationMm(rain, shown.coord, windSeed);
         ++count;
     }
     return count > 0 ? sum / static_cast<float>(count) : 0.0f;
@@ -187,13 +187,13 @@ constexpr float ENSO_GONE_DEG    = 24.0f;
 [[nodiscard]] std::vector<float> landPrecipitationMm(const HexGrid& grid, MapProjection projection,
                                                      const std::vector<uint8_t>& isWater,
                                                      uint64_t windSeed) {
-    const GlobeRaster elevationM{GLOBE_RASTER_COLUMNS, GLOBE_RASTER_ROWS,
-                                 grid.sphereFieldElevationSnapshot()};
+    const RainField rain = makeRainField(
+        GlobeRaster{GLOBE_RASTER_COLUMNS, GLOBE_RASTER_ROWS, grid.sphereFieldElevationSnapshot()});
     std::vector<float> rainfall(static_cast<std::size_t>(grid.tileCount()), 0.0f);
     for (int32_t tile = 0; tile < grid.tileCount(); ++tile) {
         if (isWater[static_cast<std::size_t>(tile)] == 0u) {
             rainfall[static_cast<std::size_t>(tile)] =
-                tilePrecipitationMm(elevationM, projection, grid, tile, windSeed);
+                tilePrecipitationMm(rain, projection, grid, tile, windSeed);
         }
     }
     return rainfall;
