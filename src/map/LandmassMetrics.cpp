@@ -17,7 +17,10 @@
 
 namespace aoc::map {
 
-LandmassMap computeLandmasses(const HexGrid& grid) {
+namespace {
+
+/// Connected components of the tiles whose terrain passes `isMember`.
+LandmassMap labelComponents(const HexGrid& grid, bool (*isMember)(TerrainType)) {
     const int32_t width  = grid.width();
     const int32_t height = grid.height();
     const int32_t total  = width * height;
@@ -29,7 +32,7 @@ LandmassMap computeLandmasses(const HexGrid& grid) {
         if (out.componentId[static_cast<std::size_t>(i)] >= 0) {
             continue;
         }
-        if (isWater(grid.terrain(i))) {
+        if (!isMember(grid.terrain(i))) {
             continue;
         }
         const int32_t cid = static_cast<int32_t>(out.componentSize.size());
@@ -50,7 +53,7 @@ LandmassMap computeLandmasses(const HexGrid& grid) {
                 if (out.componentId[static_cast<std::size_t>(ni)] >= 0) {
                     continue;
                 }
-                if (isWater(grid.terrain(ni))) {
+                if (!isMember(grid.terrain(ni))) {
                     continue;
                 }
                 out.componentId[static_cast<std::size_t>(ni)] = cid;
@@ -60,6 +63,17 @@ LandmassMap computeLandmasses(const HexGrid& grid) {
         out.componentSize.push_back(size);
     }
     return out;
+}
+
+} // namespace
+
+LandmassMap computeLandmasses(const HexGrid& grid) {
+    return labelComponents(grid, [](TerrainType terrain) { return !isWater(terrain); });
+}
+
+LandmassMap computeWalkableRegions(const HexGrid& grid) {
+    return labelComponents(
+        grid, [](TerrainType terrain) { return !isWater(terrain) && !isImpassable(terrain); });
 }
 
 std::vector<int32_t> computeLandmassSizes(const HexGrid& grid) {

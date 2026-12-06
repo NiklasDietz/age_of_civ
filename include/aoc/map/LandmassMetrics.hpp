@@ -29,6 +29,9 @@ struct LandmassMap {
 
 [[nodiscard]] LandmassMap computeLandmasses(const HexGrid& grid);
 
+/// Regions a land unit can walk across: land without mountains, labelled like computeLandmasses().
+[[nodiscard]] LandmassMap computeWalkableRegions(const HexGrid& grid);
+
 /// Size (tile count) of the connected land component containing each
 /// tile; 0 for water tiles. Compute once per map and index by
 /// `row * width + col`.
