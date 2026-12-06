@@ -20,7 +20,7 @@ constexpr float BASE_LEVEL_M         = 60.0f;   // land at the coast below this 
 constexpr float GRADE_M_PER_STEP     = 14.0f;   // rise of a river bed per lattice step inland
 constexpr uint8_t GRADE_REACH_STEPS  = 60;      // rivers longer than this add no more height
 constexpr float EROSION_KM_PER_M_MY  = 7.2e-5f; // thickness lost per metre of height per My
-constexpr float GENTLE_SHARE         = 0.05f;   // share of that rate flat ground keeps
+constexpr float GENTLE_SHARE         = 0.02f;   // share of that rate flat ground keeps
 constexpr float STEEP_DROP_M         = 3000.0f; // drop to a neighbour that adds the full rate
 constexpr float DEPOSIT_SHARE        = 0.5f;    // eroded rock kept on lower neighbours
 constexpr float KM_TO_M              = 1000.0f;
@@ -31,13 +31,11 @@ constexpr float HOT_ROOT_KM          = 62.0f; // thicker roots flow readily
 
 constexpr float RUNOFF_PERIOD_MY     = 10.0f; // how often river sediment is laid down offshore
 constexpr uint8_t RUNOFF_REACH_CELLS = 8;     // how far from dry land it settles
-constexpr uint8_t SHELF_WIDTH_CELLS  = 5;     // a shelf reaches this far in from a continent's edge
-constexpr float WAVE_BASE_M          = 60.0f; // shelves fill up to this depth
-constexpr float BASIN_FILL_M         = 30.0f; // seas further inland fill up to this height
+constexpr float WAVE_BASE_M          = 60.0f; // drowned continental crust fills up to this depth
 
 constexpr float MAX_FILL_KM = 4.0f; // thickest layer one period lays on a cell
 
-constexpr float MAX_DRY_SHARE = 0.85f; // of the continental crust, the most that may be land
+constexpr float MAX_DRY_SHARE = 0.71f; // of the continental crust, the most that may be land
 
 constexpr float PLUME_RATE_M_PER_MY     = 3000.0f;
 constexpr float OCEAN_EDIFICE_MAX_M     = 6000.0f;
@@ -120,25 +118,6 @@ bool isDrownedContinent(const TectonicState& state, const Plate& plate, std::siz
            heightAboveSea(state, state.crust[plate.crustAt[cell]]) < 0.0f;
 }
 
-/// Per lattice cell of a plate: lattice steps in from the edge of its continents, capped at a
-/// shelf.
-std::vector<uint8_t> stepsFromEdge(const TectonicState& state, const Plate& plate) {
-    std::vector<uint32_t> edge;
-    for (std::size_t cell = 0; cell < plate.crustAt.size(); ++cell) {
-        if (!isContinentalAt(state, plate, cell)) {
-            continue;
-        }
-        const std::array<uint32_t, SphereGrid::NEIGHBOR_COUNT>& around = state.grid.neighbors(cell);
-        const bool onEdge = std::any_of(around.begin(), around.end(), [&](uint32_t neighbor) {
-            return !isContinentalAt(state, plate, neighbor);
-        });
-        if (onEdge) {
-            edge.push_back(static_cast<uint32_t>(cell));
-        }
-    }
-    return stepsFrom(state.grid, edge, SHELF_WIDTH_CELLS);
-}
-
 /// The drowned continental cells of a plate, grouped by their lattice steps from its dry land.
 std::array<std::vector<uint32_t>, RUNOFF_REACH_CELLS> drownedRings(const TectonicState& state,
                                                                    const Plate& plate) {
@@ -161,16 +140,15 @@ std::array<std::vector<uint32_t>, RUNOFF_REACH_CELLS> drownedRings(const Tectoni
 
 /// Lays a plate's river sediment on its drowned continental crust, nearest the shore first.
 void fillDrownedCrust(TectonicState& state, Plate& plate) {
-    const std::vector<uint8_t> inland                                 = stepsFromEdge(state, plate);
     const std::array<std::vector<uint32_t>, RUNOFF_REACH_CELLS> rings = drownedRings(state, plate);
     std::vector<float> roomKm;
     for (const std::vector<uint32_t>& ring : rings) {
         roomKm.clear();
         float needKm = 0.0f;
         for (const uint32_t cell : ring) {
-            const float target = inland[cell] < SHELF_WIDTH_CELLS ? -WAVE_BASE_M : BASIN_FILL_M;
             const float height = heightAboveSea(state, state.crust[plate.crustAt[cell]]);
-            roomKm.push_back(std::clamp((target - height) / ISOSTASY_M_PER_KM, 0.0f, MAX_FILL_KM));
+            roomKm.push_back(
+                std::clamp((-WAVE_BASE_M - height) / ISOSTASY_M_PER_KM, 0.0f, MAX_FILL_KM));
             needKm += roomKm.back();
         }
         const float laidKm = std::min(needKm, plate.runoffKm);
