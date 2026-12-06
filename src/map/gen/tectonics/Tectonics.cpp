@@ -228,6 +228,20 @@ TectonicWorld captureWorld(const TectonicState& state) {
     return world;
 }
 
+CrustBudget crustBudget(const TectonicWorld& world) {
+    float continental = 0.0f;
+    float submerged   = 0.0f;
+    for (std::size_t cell = 0; cell < world.grid.cellCount(); ++cell) {
+        if (world.surface[cell].type != CrustType::Continental) {
+            continue;
+        }
+        const float area = world.grid.areaFraction(cell);
+        continental += area;
+        submerged += world.elevationM[cell] < 0.0f ? area : 0.0f;
+    }
+    return CrustBudget{continental, continental > 0.0f ? submerged / continental : 0.0f};
+}
+
 TectonicWorld simulateTectonics(const TectonicConfig& config) {
     TectonicState state(config);
     seedWorld(state);

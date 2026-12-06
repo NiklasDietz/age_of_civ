@@ -43,6 +43,15 @@ void stepTectonics(TectonicState& state);
 
 [[nodiscard]] TectonicWorld captureWorld(const TectonicState& state);
 
+/// Continental crust as a share of the sphere, and the share of that crust below sea level.
+struct CrustBudget {
+    float continentalShare = 0.0f;
+    float submergedShare   = 0.0f;
+};
+
+/// The crust budget of a snapshot; Earth has about 41 % continental crust, 29 % of it drowned.
+[[nodiscard]] CrustBudget crustBudget(const TectonicWorld& world);
+
 /// Seeds a world from `config` and runs it through its supercontinent cycles.
 [[nodiscard]] TectonicWorld simulateTectonics(const TectonicConfig& config);
 

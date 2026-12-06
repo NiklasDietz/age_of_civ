@@ -116,6 +116,45 @@ TEST_CASE("a freshly seeded world has the configured shares of land and continen
     CHECK(landShare(world) == doctest::Approx(config.landFraction).epsilon(0.08));
 }
 
+TEST_CASE("the crust budget weighs continental crust by area and counts its drowned share") {
+    // Cube faces are congruent and mirror-symmetric about their middle row, so face 0 is a sixth
+    // of the sphere and its upper half of rows is half of that face.
+    constexpr int32_t RESOLUTION = 8;
+    constexpr float DRY_M        = 500.0f;
+    constexpr float WET_M        = -100.0f;
+    aoc::map::gen::tectonics::TectonicWorld world{
+        aoc::map::gen::tectonics::SphereGrid(RESOLUTION), {}, {}, {}, {}, {}, 0.0f, 0.0f};
+    world.surface.assign(world.grid.cellCount(), aoc::map::gen::tectonics::Crust{});
+    world.elevationM.assign(world.grid.cellCount(), WET_M);
+    const std::size_t faceCells = static_cast<std::size_t>(RESOLUTION * RESOLUTION);
+    for (std::size_t cell = 0; cell < faceCells; ++cell) {
+        world.surface[cell].type = aoc::map::gen::tectonics::CrustType::Continental;
+        const bool lowerRows     = cell / RESOLUTION < RESOLUTION / 2;
+        world.elevationM[cell]   = lowerRows ? WET_M : DRY_M;
+    }
+
+    const aoc::map::gen::tectonics::CrustBudget budget =
+        aoc::map::gen::tectonics::crustBudget(world);
+
+    CHECK(budget.continentalShare == doctest::Approx(1.0f / 6.0f).epsilon(1.0e-4));
+    CHECK(budget.submergedShare == doctest::Approx(0.5f).epsilon(1.0e-4));
+}
+
+TEST_CASE("a world without continental crust has an empty crust budget") {
+    constexpr int32_t RESOLUTION = 4;
+    constexpr float FLOOR_M      = -1000.0f;
+    aoc::map::gen::tectonics::TectonicWorld world{
+        aoc::map::gen::tectonics::SphereGrid(RESOLUTION), {}, {}, {}, {}, {}, 0.0f, 0.0f};
+    world.surface.assign(world.grid.cellCount(), aoc::map::gen::tectonics::Crust{});
+    world.elevationM.assign(world.grid.cellCount(), FLOOR_M);
+
+    const aoc::map::gen::tectonics::CrustBudget budget =
+        aoc::map::gen::tectonics::crustBudget(world);
+
+    CHECK(budget.continentalShare == 0.0f);
+    CHECK(budget.submergedShare == 0.0f);
+}
+
 TEST_CASE("after two supercontinent cycles the world is finite, covered and about as dry") {
     for (uint64_t seed = FIRST_SEED; seed <= LAST_SEED; ++seed) {
         CAPTURE(seed);

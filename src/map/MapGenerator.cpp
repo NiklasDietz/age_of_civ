@@ -78,6 +78,21 @@ float climateStandM(int32_t climatePhase) {
     return climatePhase == ICEHOUSE_PHASE ? ICEHOUSE_STAND_M : 0.0f;
 }
 
+/// Prints the crust budget line the shape gates read, when AOC_DUMP_SHELF is set.
+void dumpCrustBudget(const aoc::map::gen::tectonics::TectonicWorld& world) {
+    if (std::getenv("AOC_DUMP_SHELF") == nullptr) {
+        return;
+    }
+    const aoc::map::gen::tectonics::CrustBudget budget =
+        aoc::map::gen::tectonics::crustBudget(world);
+    std::fprintf(stderr,
+                 "[hypso] continental crust %.1f%% of sphere, of which %.1f%% submerged "
+                 "(Earth ~29%%); sea level %.0f m\n",
+                 100.0 * static_cast<double>(budget.continentalShare),
+                 100.0 * static_cast<double>(budget.submergedShare),
+                 static_cast<double>(world.seaLevelM));
+}
+
 /// Writes the crust record of every tile as CSV to the file named by AOC_DUMP_GEOLOGY.
 void dumpGeology(const HexGrid& grid, const gen::TileGeology& geology) {
     const char* path = std::getenv("AOC_DUMP_GEOLOGY");
@@ -265,6 +280,7 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     const uint64_t planetSeed = rng.next();
     const aoc::map::gen::tectonics::TectonicWorld world =
         aoc::map::gen::tectonics::simulateTectonics(tectonicConfigFor(config, planetSeed));
+    dumpCrustBudget(world);
     const aoc::map::gen::TileLayout layout{
         width,
         height,
