@@ -59,18 +59,39 @@ void buildContinent(aoc::map::gen::tectonics::TectonicState& state) {
     state.timeMy = DUE_MY;
 }
 
+/// Height above the datum, which is where buildContinent leaves the sea.
+float datumHeightAt(const aoc::map::gen::tectonics::TectonicState& state, uint32_t row,
+                    uint32_t column) {
+    const uint32_t id = state.coverCrust[faceZeroCell(row, column)];
+    return aoc::map::gen::tectonics::crustElevationM(state.crust[id], state.timeMy);
+}
+
 float heightAt(const aoc::map::gen::tectonics::TectonicState& state, uint32_t row,
                uint32_t column) {
-    const uint32_t id = state.coverCrust[faceZeroCell(row, column)];
-    return aoc::map::gen::tectonics::crustElevationM(state.crust[id], state.timeMy) -
-           state.seaLevelM;
+    return datumHeightAt(state, row, column) - state.seaLevelM;
 }
 
 } // namespace
 
-TEST_CASE("a drowned basin walled off from the ocean fills with river sediment above the sea") {
+TEST_CASE("when the run ends a drowned basin walled off from the ocean fills above its sea") {
     // The basin's middle is 12 steps from the ocean: 20 m at 5 steps plus 14 m per step beyond.
     constexpr float BASIN_MIDDLE_M = 118.0f;
+    aoc::map::gen::tectonics::TectonicConfig config;
+    config.faceResolution = FACE_CELLS;
+    aoc::map::gen::tectonics::TectonicState state(config);
+    buildContinent(state);
+
+    aoc::map::gen::tectonics::fillWalledBasins(state);
+
+    CHECK(datumHeightAt(state, MID_COLUMN, MID_COLUMN) ==
+          doctest::Approx(BASIN_MIDDLE_M).epsilon(TOLERANCE));
+    CHECK(datumHeightAt(state, FIRST_LAND, MID_COLUMN) ==
+          doctest::Approx(DROWNED_M).epsilon(TOLERANCE)); // one step from the ocean
+}
+
+TEST_CASE("during the run a walled-off basin fills only to wave base, like any drowned shelf") {
+    // Filling basins above the sea every period ratchets the solved sea level up and flattens land.
+    constexpr float WAVE_BASE_M = -60.0f;
     aoc::map::gen::tectonics::TectonicConfig config;
     config.faceResolution = FACE_CELLS;
     aoc::map::gen::tectonics::TectonicState state(config);
@@ -79,7 +100,7 @@ TEST_CASE("a drowned basin walled off from the ocean fills with river sediment a
     aoc::map::gen::tectonics::erodeAndDeposit(state, STEP_MY);
 
     CHECK(heightAt(state, MID_COLUMN, MID_COLUMN) ==
-          doctest::Approx(BASIN_MIDDLE_M).epsilon(TOLERANCE));
+          doctest::Approx(WAVE_BASE_M).epsilon(TOLERANCE));
 }
 
 TEST_CASE("a drowned shelf open to the ocean fills to wave base within two cells of the shore") {
