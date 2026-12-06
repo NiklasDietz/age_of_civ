@@ -149,3 +149,16 @@ TEST_CASE("out-of-range tile indices return zero rather than reading past the en
     const std::vector<float> flat(static_cast<std::size_t>(W * H), 0.10f);
     CHECK(aoc::map::gen::localReliefMPer100Km(grid, flat, 0.0f, 0, H + 5) == 0.0f);
 }
+
+TEST_CASE("a step reached through the west neighbour is measured over the east-west spacing") {
+    const aoc::map::HexGrid grid = makeLambertGrid();
+    const float stepUnits        = 0.10f; // 0.10 * 5000 m = 500 m
+    const int32_t row            = H / 2;
+    const std::vector<float> field = flatFieldWithStepAt(10, row, stepUnits);
+
+    // The tile EAST of the step reaches it through its west neighbour.
+    const float relief = aoc::map::gen::localReliefMPer100Km(grid, field, 0.0f, 11, row);
+
+    const aoc::map::gen::TileSpacingKm spacing = aoc::map::gen::tileSpacingKm(grid, row);
+    CHECK(relief == doctest::Approx(500.0f * 100.0f / spacing.eastWest).epsilon(0.01));
+}

@@ -13,11 +13,9 @@
 
 namespace aoc::map::gen {
 
-/// Compute the linear tile index of the hex neighbour at direction `dir` in
-/// [0,5] from offset-coord (col, row). Cylindrical maps wrap on the
-/// horizontal axis. Returns false if the neighbour falls off a true edge.
-[[nodiscard]] bool hexNeighbor(int32_t width, int32_t height, bool cylindrical,
-                                int32_t col, int32_t row, int32_t dir,
-                                int32_t& outIdx);
+/// The index of the neighbour of odd-r tile (col, row) in direction `dir`, numbered as
+/// `aoc::hex::DIRECTIONS` (0 east, 3 west); false past an edge the map does not wrap.
+[[nodiscard]] bool hexNeighbor(int32_t width, int32_t height, bool cylindrical, int32_t col,
+                               int32_t row, int32_t dir, int32_t& outIdx);
 
 } // namespace aoc::map::gen

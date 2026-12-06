@@ -29,6 +29,10 @@ constexpr float ELEV_UNIT_TO_M = 5000.0f;
 /// unguarded divide would report infinite relief for the polar rows.
 constexpr float MIN_SPACING_KM = 1.0f;
 
+/// The two hexNeighbor directions that stay in the row.
+constexpr int32_t EAST_DIRECTION = 0;
+constexpr int32_t WEST_DIRECTION = 3;
+
 } // namespace
 
 TileSpacingKm tileSpacingKm(const HexGrid& grid, int32_t row) {
@@ -80,13 +84,9 @@ float localReliefMPer100Km(const HexGrid& grid, const std::vector<float>& elevat
         if (elevationMap[n] < waterThreshold) {
             continue; // see header: the continental slope is not roughness
         }
-        // hexNeighbor directions 0 and 1 are the two pure east-west
-        // neighbours; 2-5 change row, and their displacement is dominated by
-        // the north-south pitch. Using one pitch per group rather than the
-        // exact per-direction vector is an approximation, but it removes the
-        // latitude and map-width dependence, which is what matters for a
-        // threshold test.
-        const float spacingKm = (dir < 2) ? pitch.eastWest : pitch.northSouth;
+        // The other four directions change row, so the north-south pitch dominates their spacing.
+        const bool eastWest   = dir == EAST_DIRECTION || dir == WEST_DIRECTION;
+        const float spacingKm = eastWest ? pitch.eastWest : pitch.northSouth;
         const float dropM     = std::fabs(elevationMap[n] - elevHere) * ELEV_UNIT_TO_M;
         worst                 = std::max(worst, dropM * 100.0f / spacingKm);
     }

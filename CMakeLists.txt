@@ -991,6 +991,7 @@ if(AOC_BUILD_TESTS)
         test_climate_profile
         test_precipitation
         test_hex_corners
+        test_hex_neighbors
         test_drainage
         test_lake_balance
         test_noise_field
