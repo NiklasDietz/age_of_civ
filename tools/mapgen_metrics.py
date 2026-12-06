@@ -70,6 +70,7 @@ resolution under every gate table so the number is never quoted without it.
 """
 
 import argparse
+import array
 import csv
 import os
 import hashlib
@@ -80,6 +81,7 @@ import subprocess
 import statistics
 import sys
 from collections import deque
+from collections.abc import Sequence
 from pathlib import Path
 
 # Mirrors aoc::map::isWater() using the exact strings from
@@ -811,6 +813,35 @@ def landmass_elongation(land, width, height, wrap=True, projection=None):
     return out
 
 
+ELEVATION_RASTER_SHAPE = (720, 360)  # aoc_mapgen's <output>_elevation.f32, row-major
+LOWLAND_CEILING_M = 500.0
+
+
+def lowland_share(raster: Sequence[float], width: int, height: int) -> float | None:
+    """Share of land at or below LOWLAND_CEILING_M, cosine-of-latitude weighted; None without land."""
+    land = low = 0.0
+    for row in range(height):
+        weight = math.cos(math.radians(90.0 - (row + 0.5) * 180.0 / height))
+        for value in raster[row * width:(row + 1) * width]:
+            if value >= 0.0:
+                land += weight
+                if value <= LOWLAND_CEILING_M:
+                    low += weight
+    return round(low / land, 4) if land > 0.0 else None
+
+
+def lowland_share_of_raster(path: Path) -> float | None:
+    """lowland_share of an aoc_mapgen elevation raster file; None when the file is absent."""
+    if not path.exists():
+        return None
+    values = array.array("f")
+    values.frombytes(path.read_bytes())
+    if sys.byteorder == "big":
+        values.byteswap()  # the file is little-endian
+    width, height = ELEVATION_RASTER_SHAPE
+    return lowland_share(values, width, height)
+
+
 def analyze(csv_path, projection="lambert", wrap=True):
     width, height, land, mountain, crust = load_csv(csv_path)
     weights = area_weights(width, height, projection)
@@ -1270,6 +1301,13 @@ def cmd_selftest(_args):
     ok &= _check("6-player line misses every resource gate", float(misses),
                  float(len(RESOURCE_GATES)), 0.0)
 
+    print("lowland share:")
+    # Rows at +-45 degrees weigh the same; land at 100, 600 and 300 m beside one sea cell.
+    ok &= _check("two of three land cells at or below 500 m",
+                 lowland_share([100.0, 600.0, -50.0, 300.0], 2, 2), 2.0 / 3.0, 1e-4)
+    ok &= _check("no land, no measurement",
+                 1.0 if lowland_share([-1.0, -2.0], 2, 1) is None else 0.0, 1.0, 0.0)
+
     print("\nSELFTEST", "PASSED" if ok else "FAILED")
     return 0 if ok else 1
 
@@ -1311,6 +1349,7 @@ def cmd_baseline(args):
                                      wrap=not args.flat)
         res = results[str(seed)]
         res["crust_budget"] = parse_crust_budget(proc.stderr)
+        res["lowland_share"] = lowland_share_of_raster(Path(f"{stem}_elevation.f32"))
         if args.players:
             res["resource_geography"] = parse_resource_geography(proc.stderr)
             for pc, geo in sorted(res["resource_geography"].items(), key=lambda kv: int(kv[0])):
@@ -1414,6 +1453,9 @@ GATES = {
     # tectonics bug. Earth: Afro-Eurasia is ~45 % of continental crust.
     "crust_largest_component_share": (0.35, 0.65, "largest crust component"),
     "crust_component_count":    (3,    8,     "crust components >1 %"),
+    # Added 2026-12-06: 41b07fe flattened land to sea level (78-81 % at or below 500 m) while every
+    # gate above improved. Earth without Antarctica: 57.3 % (Cohen & Small 1998).
+    "lowland_share":            (0.45, 0.70,  "land at or below 500 m"),
 }
 
 
@@ -1542,6 +1584,7 @@ def gate_values(res):
         # the old biased figure: a run whose generator predates the sub-grid
         # line must read as UNMEASURED, not silently score on the old ruler.
         "shelf_share_of_planet": cb.get("_shelf_subgrid_share_of_planet"),
+        "lowland_share": res.get("lowland_share"),
     }
 
 
