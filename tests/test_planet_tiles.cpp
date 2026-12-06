@@ -83,6 +83,17 @@ aoc::map::gen::tectonics::TectonicWorld equatorWorld() {
     return continentWorld(aoc::map::gen::Vec3{1.0f, 0.0f, 0.0f});
 }
 
+/// A planet whose land is the belt within ten degrees of its equator; only its heights are set.
+aoc::map::gen::tectonics::TectonicWorld beltWorld() {
+    constexpr float BELT_SIN                      = 0.1736482f; // sine of ten degrees
+    aoc::map::gen::tectonics::TectonicWorld world = equatorWorld();
+    for (std::size_t cell = 0; cell < world.grid.cellCount(); ++cell) {
+        const bool land        = std::abs(world.grid.center(cell).z) <= BELT_SIN;
+        world.elevationM[cell] = land ? LAND_HEIGHT_M : SEA_DEPTH_M;
+    }
+    return world;
+}
+
 aoc::map::HexGrid emptyGrid() {
     aoc::map::HexGrid grid;
     grid.initialize(MAP_WIDTH, MAP_HEIGHT, aoc::map::MapTopology::Cylindrical);
@@ -93,27 +104,82 @@ std::size_t countOf(const std::vector<uint8_t>& values, uint8_t wanted) {
     return static_cast<std::size_t>(std::count(values.begin(), values.end(), wanted));
 }
 
-} // namespace
-
-TEST_CASE("the map frame keeps a continent that sits on the world's pole out of the polar rows") {
-    constexpr float POLAR_EDGE_SIN = 0.766f; // sine of latitude 50
-    const aoc::map::gen::Vec3 worldPole{0.0f, 0.0f, 1.0f};
-    const aoc::map::gen::tectonics::TectonicWorld world = continentWorld(worldPole);
-
-    const aoc::map::gen::tectonics::Rotation frame =
-        aoc::map::gen::tectonics::chooseMapFrame(world);
-
+/// The share of the world's land that the map made by `frame` shows beyond `sinLatitude`.
+float landShareBeyond(const aoc::map::gen::tectonics::TectonicWorld& world,
+                      const aoc::map::gen::tectonics::Rotation& frame, float sinLatitude) {
     const aoc::map::gen::Vec3 mapPole =
         aoc::map::gen::tectonics::rotate(frame, aoc::map::gen::Vec3{0.0f, 0.0f, 1.0f});
-    float highest = 0.0f;
+    float beyond = 0.0f;
+    float land   = 0.0f;
     for (std::size_t cell = 0; cell < world.grid.cellCount(); ++cell) {
-        if (world.elevationM[cell] >= 0.0f) {
-            const float sinLatitude =
-                std::abs(aoc::map::gen::tectonics::dot(world.grid.center(cell), mapPole));
-            highest = std::max(highest, sinLatitude);
+        if (world.elevationM[cell] < 0.0f) {
+            continue;
+        }
+        const float area = world.grid.areaFraction(cell);
+        land += area;
+        if (std::abs(aoc::map::gen::tectonics::dot(world.grid.center(cell), mapPole)) >
+            sinLatitude) {
+            beyond += area;
         }
     }
-    CHECK(highest < POLAR_EDGE_SIN);
+    return beyond / land;
+}
+
+} // namespace
+
+TEST_CASE("the map frame leaves no more of a polar continent beyond latitude 70 than Earth has") {
+    constexpr float POLAR_SIN         = 0.9396926f; // sine of latitude 70
+    constexpr float EARTH_POLAR_SHARE = 0.105f;     // Antarctica and the Arctic isles, of all land
+    constexpr uint64_t SEEDS          = 16;
+    const aoc::map::gen::tectonics::TectonicWorld world =
+        continentWorld(aoc::map::gen::Vec3{0.0f, 0.0f, 1.0f});
+
+    for (uint64_t seed = 0; seed < SEEDS; ++seed) {
+        const aoc::map::gen::tectonics::Rotation frame =
+            aoc::map::gen::tectonics::chooseMapFrame(world, seed);
+
+        CAPTURE(seed);
+        CHECK(landShareBeyond(world, frame, POLAR_SIN) <= EARTH_POLAR_SHARE);
+    }
+}
+
+TEST_CASE("the map frame shows a belt of land beyond latitude 50 as often as a random pole would") {
+    constexpr float HIGH_SIN = 0.7660444f; // sine of latitude 50
+    // A random pole shows any land point beyond 50 with the chance 1 - sin 50.
+    constexpr float RANDOM_SHARE                        = 0.2339556f;
+    constexpr double SAMPLING_TOLERANCE                 = 0.3; // relative, for 64 draws
+    constexpr uint64_t SEEDS                            = 64;
+    const aoc::map::gen::tectonics::TectonicWorld world = beltWorld();
+
+    float shareSum = 0.0f;
+    for (uint64_t seed = 0; seed < SEEDS; ++seed) {
+        shareSum +=
+            landShareBeyond(world, aoc::map::gen::tectonics::chooseMapFrame(world, seed), HIGH_SIN);
+    }
+
+    CHECK(shareSum / static_cast<float>(SEEDS) ==
+          doctest::Approx(RANDOM_SHARE).epsilon(SAMPLING_TOLERANCE));
+}
+
+TEST_CASE("the map frame turns the same world the same way for the same seed only") {
+    const aoc::map::gen::tectonics::TectonicWorld world = equatorWorld();
+
+    const aoc::map::gen::tectonics::Rotation first =
+        aoc::map::gen::tectonics::chooseMapFrame(world, 7u);
+    const aoc::map::gen::tectonics::Rotation again =
+        aoc::map::gen::tectonics::chooseMapFrame(world, 7u);
+    const aoc::map::gen::tectonics::Rotation other =
+        aoc::map::gen::tectonics::chooseMapFrame(world, 8u);
+
+    constexpr float SAME_AXIS_COS = 0.999f; // poles closer than about 2.6 degrees count as one
+    const aoc::map::gen::Vec3 up{0.0f, 0.0f, 1.0f};
+    const aoc::map::gen::Vec3 firstPole = aoc::map::gen::tectonics::rotate(first, up);
+    const aoc::map::gen::Vec3 againPole = aoc::map::gen::tectonics::rotate(again, up);
+    const aoc::map::gen::Vec3 otherPole = aoc::map::gen::tectonics::rotate(other, up);
+    CHECK(firstPole.x == againPole.x);
+    CHECK(firstPole.y == againPole.y);
+    CHECK(firstPole.z == againPole.z);
+    CHECK(aoc::map::gen::tectonics::dot(firstPole, otherPole) < SAME_AXIS_COS);
 }
 
 TEST_CASE("the map frame puts the seam on a meridian with no land near it") {
@@ -122,7 +188,7 @@ TEST_CASE("the map frame puts the seam on a meridian with no land near it") {
         continentWorld(aoc::map::gen::Vec3{0.0f, 0.0f, 1.0f});
 
     const aoc::map::gen::tectonics::Rotation frame =
-        aoc::map::gen::tectonics::chooseMapFrame(world);
+        aoc::map::gen::tectonics::chooseMapFrame(world, 1u);
 
     float nearestSeam = 0.0f;
     for (std::size_t cell = 0; cell < world.grid.cellCount(); ++cell) {
@@ -137,7 +203,7 @@ TEST_CASE("the map frame puts the seam on a meridian with no land near it") {
 
 TEST_CASE("the map frame is a right-handed rotation") {
     const aoc::map::gen::tectonics::Rotation frame = aoc::map::gen::tectonics::chooseMapFrame(
-        continentWorld(aoc::map::gen::Vec3{0.6f, 0.0f, 0.8f}));
+        continentWorld(aoc::map::gen::Vec3{0.6f, 0.0f, 0.8f}), 1u);
 
     const aoc::map::gen::Vec3 east =
         aoc::map::gen::tectonics::rotate(frame, aoc::map::gen::Vec3{1.0f, 0.0f, 0.0f});

@@ -81,7 +81,8 @@ calls it.
 
 `simulateTectonics` (above) → `chooseMapFrame`
 ([include/aoc/map/gen/tectonics/MapFrame.hpp](../../../include/aoc/map/gen/tectonics/MapFrame.hpp),
-turns the planet so that little land lies near the poles or on the map seam) → `samplePlanet`
+draws the spin axis at random, again if it would put more land beyond latitude 70 than Earth's
+10.5 %, and turns the map seam to the meridian with least land) → `samplePlanet`
 ([include/aoc/map/gen/PlanetTiles.hpp](../../../include/aoc/map/gen/PlanetTiles.hpp), sixteen
 sub-samples per tile through the map projection, plus coast detail below the lattice's
 resolution; it also condenses the crust record into a `TileGeology`,

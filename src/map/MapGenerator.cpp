@@ -266,12 +266,13 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
     const uint64_t planetSeed = rng.next();
     const aoc::map::gen::tectonics::TectonicWorld world =
         aoc::map::gen::tectonics::simulateTectonics(tectonicConfigFor(config, planetSeed));
-    const aoc::map::gen::TileLayout layout{width,
-                                           height,
-                                           config.projection,
-                                           aoc::map::gen::tectonics::chooseMapFrame(world),
-                                           planetSeed,
-                                           climateStandM(config.climatePhase)};
+    const aoc::map::gen::TileLayout layout{
+        width,
+        height,
+        config.projection,
+        aoc::map::gen::tectonics::chooseMapFrame(world, planetSeed),
+        planetSeed,
+        climateStandM(config.climatePhase)};
     const aoc::map::gen::PlanetTiles tiles = aoc::map::gen::samplePlanet(world, layout);
     aoc::map::gen::publishPlanet(world, layout, tiles, grid);
     outFields.geology = tiles.geology;

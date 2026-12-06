@@ -1,11 +1,13 @@
 /**
  * @file MapFrame.cpp
- * @brief Scores candidate poles and seam meridians by the land they would spoil.
+ * @brief Draws the spin axis at random, then turns the seam meridian to the least land.
  */
 
 #include "aoc/map/gen/tectonics/MapFrame.hpp"
 
-#include <algorithm>
+#include "aoc/core/Random.hpp"
+#include "aoc/map/gen/tectonics/WorldSeed.hpp"
+
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -14,10 +16,10 @@ namespace aoc::map::gen::tectonics {
 
 namespace {
 
-constexpr int32_t POLE_CANDIDATE_RESOLUTION = 12; // candidate poles are the cells of this grid
-constexpr float CAP_EDGE_SIN       = 0.766f;      // sine of the latitude where polar cost starts
-constexpr float CAP_FULL_SIN       = 0.94f;       // sine of the latitude where it is complete
-constexpr float HIGH_LATITUDE_COST = 0.05f;       // cost of land at the pole outside the ramp
+constexpr uint64_t FRAME_TAG         = 0x4652414DULL; // "FRAM"
+constexpr float POLAR_SIN            = 0.9396926f;    // sine of latitude 70
+constexpr float MAX_POLAR_LAND_SHARE = 0.105f; // Earth's land beyond 70: Antarctica, Arctic isles
+constexpr int32_t MAX_POLE_DRAWS     = 64;
 
 constexpr std::size_t SEAM_CANDIDATES = 72;
 constexpr float SEAM_STEP_COS         = 0.9961947f; // cosine of the five degrees between candidates
@@ -40,27 +42,29 @@ std::vector<Land> landCells(const TectonicWorld& world) {
     return land;
 }
 
-/// How much land a pole at `pole` would push into the polar rows of the map.
-float polarCost(const std::vector<Land>& land, const Vec3& pole) {
-    float cost = 0.0f;
+/// The share of the land that a pole at `pole` puts beyond latitude 70.
+float polarLandShare(const std::vector<Land>& land, const Vec3& pole) {
+    float polar = 0.0f;
+    float total = 0.0f;
     for (const Land& piece : land) {
-        const float sinLat = std::abs(dot(piece.position, pole));
-        const float ramp =
-            std::clamp((sinLat - CAP_EDGE_SIN) / (CAP_FULL_SIN - CAP_EDGE_SIN), 0.0f, 1.0f);
-        cost += piece.area * (ramp + HIGH_LATITUDE_COST * sinLat * sinLat);
+        total += piece.area;
+        if (std::abs(dot(piece.position, pole)) > POLAR_SIN) {
+            polar += piece.area;
+        }
     }
-    return cost;
+    return total > 0.0f ? polar / total : 0.0f;
 }
 
-Vec3 choosePole(const std::vector<Land>& land) {
-    const SphereGrid candidates(POLE_CANDIDATE_RESOLUTION);
-    Vec3 best      = candidates.center(0);
-    float bestCost = polarCost(land, best);
-    for (std::size_t index = 1; index < candidates.cellCount(); ++index) {
-        const float cost = polarCost(land, candidates.center(index));
-        if (cost < bestCost) {
-            bestCost = cost;
-            best     = candidates.center(index);
+/// A random spin axis, drawn again while it puts more land beyond latitude 70 than Earth has there.
+Vec3 choosePole(const std::vector<Land>& land, aoc::Random& rng) {
+    Vec3 best       = randomDirection(rng);
+    float bestShare = polarLandShare(land, best);
+    for (int32_t draw = 1; draw < MAX_POLE_DRAWS && bestShare > MAX_POLAR_LAND_SHARE; ++draw) {
+        const Vec3 pole   = randomDirection(rng);
+        const float share = polarLandShare(land, pole);
+        if (share < bestShare) {
+            bestShare = share;
+            best      = pole;
         }
     }
     return best;
@@ -97,11 +101,12 @@ Vec3 chooseSeam(const std::vector<Land>& land, const Vec3& pole) {
 
 } // namespace
 
-Rotation chooseMapFrame(const TectonicWorld& world) {
+Rotation chooseMapFrame(const TectonicWorld& world, uint64_t seed) {
     const std::vector<Land> land = landCells(world);
-    const Vec3 pole              = choosePole(land);
-    const Vec3 zeroMeridian      = scale(chooseSeam(land, pole), -1.0f);
-    const Vec3 ninetyEast        = cross(pole, zeroMeridian);
+    aoc::Random rng(seed ^ FRAME_TAG);
+    const Vec3 pole         = choosePole(land, rng);
+    const Vec3 zeroMeridian = scale(chooseSeam(land, pole), -1.0f);
+    const Vec3 ninetyEast   = cross(pole, zeroMeridian);
     return Rotation{{zeroMeridian.x, ninetyEast.x, pole.x, zeroMeridian.y, ninetyEast.y, pole.y,
                      zeroMeridian.z, ninetyEast.z, pole.z}};
 }
