@@ -43,7 +43,7 @@ constexpr float OCEAN_NOISE_COST        = 2.0f;
 
 constexpr float BASE_THICKNESS_KM   = 36.0f;
 constexpr float THICKNESS_SPAN_KM   = 4.0f;
-constexpr float INLAND_RISE_KM      = 0.09f; // thickening per lattice step inland, a river's grade
+constexpr float INLAND_RISE_KM      = 0.20f; // thickening per lattice step inland, margin to craton
 constexpr uint8_t INLAND_SCAN_CELLS = 60;
 constexpr float SHELF_EDGE_FACTOR   = 0.70f;
 constexpr float SHELF_MIN_CELLS     = 2.5f;

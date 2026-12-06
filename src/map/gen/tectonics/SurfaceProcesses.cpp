@@ -30,7 +30,7 @@ constexpr float HOT_ROOT_FLOW_PER_MY = 0.03f;
 constexpr float HOT_ROOT_KM          = 62.0f; // thicker roots flow readily
 
 constexpr float RUNOFF_PERIOD_MY     = 10.0f; // how often river sediment is laid down offshore
-constexpr uint8_t RUNOFF_REACH_CELLS = 8;     // how far from dry land it settles
+constexpr uint8_t RUNOFF_REACH_CELLS = 2;     // how far from dry land it settles, about 115 km
 constexpr float WAVE_BASE_M          = 60.0f; // drowned continental crust fills up to this depth
 
 constexpr float MAX_FILL_KM = 4.0f; // thickest layer one period lays on a cell
