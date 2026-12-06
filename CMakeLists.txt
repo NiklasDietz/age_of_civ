@@ -1119,6 +1119,7 @@ if(AOC_BUILD_TESTS)
         test_planet_tiles
         test_crust_isostasy
         test_mineral_deposits
+        test_orogeny
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,
