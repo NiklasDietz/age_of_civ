@@ -7,7 +7,6 @@
 #include "aoc/map/HexCoord.hpp"
 #include "aoc/map/gen/Biogeography.hpp"
 #include "aoc/map/gen/ClimateBiome.hpp"
-#include "aoc/map/gen/CoastalErosion.hpp"
 #include "aoc/map/gen/EarthSystem.hpp"
 #include "aoc/map/gen/IceAndRock.hpp"
 #include "aoc/map/gen/LakePurge.hpp"
@@ -450,79 +449,8 @@ void MapGenerator::assignTerrain(const Config& config, HexGrid& grid, aoc::Rando
         grid.setLakeFlag(lakeFlag);
     }
 
-    // Erosion pass: connected-component flood fill on land. Components
-    // smaller than MIN_ISLAND_SIZE tiles get drowned (converted to
-    // Ocean) -- clears single-tile confetti along continental shelves.
-    {
-        // 2026-07-05: fixed at 4 tiles (was clamp(12 + totalMy/200,
-        // 12, 50) = 27 at the 3 Gy default, ~1.4M km2 at Standard
-        // scale -- everything below Greenland drowned, no archipelagos
-        // possible and every hotspot island purged). Earth's island
-        // inventory is dominated by small features; 4 keeps 1-3-tile
-        // flecks out while letting Japan/Indonesia-scale groups
-        // survive. Capital placement is guarded separately by a
-        // minimum-landmass check at start-position selection.
-        constexpr int32_t MIN_ISLAND_SIZE = 4;
-        std::vector<int32_t> compId(static_cast<std::size_t>(width * height), -1);
-        std::vector<int32_t> bfs;
-        bfs.reserve(static_cast<std::size_t>(width * height));
-        int32_t nextId = 0;
-        std::vector<int32_t> compSize;
-        for (int32_t i = 0; i < width * height; ++i) {
-            if (compId[static_cast<std::size_t>(i)] >= 0) {
-                continue;
-            }
-            if (isWater(grid.terrain(i))) {
-                continue;
-            }
-            compId[static_cast<std::size_t>(i)] = nextId;
-            int32_t size                        = 0;
-            bfs.clear();
-            bfs.push_back(i);
-            while (!bfs.empty()) {
-                const int32_t idx = bfs.back();
-                bfs.pop_back();
-                ++size;
-                const int32_t col        = idx % width;
-                const int32_t row        = idx / width;
-                const hex::AxialCoord ax = hex::offsetToAxial({col, row});
-                for (const hex::AxialCoord& n : hex::neighbors(ax)) {
-                    if (!grid.isValid(n)) {
-                        continue;
-                    }
-                    const int32_t ni = grid.toIndex(n);
-                    if (compId[static_cast<std::size_t>(ni)] >= 0) {
-                        continue;
-                    }
-                    if (isWater(grid.terrain(ni))) {
-                        continue;
-                    }
-                    compId[static_cast<std::size_t>(ni)] = nextId;
-                    bfs.push_back(ni);
-                }
-            }
-            compSize.push_back(size);
-            ++nextId;
-        }
-        // Drown sub-threshold land components.
-        for (int32_t i = 0; i < width * height; ++i) {
-            const int32_t cid = compId[static_cast<std::size_t>(i)];
-            if (cid < 0) {
-                continue;
-            }
-            if (compSize[static_cast<std::size_t>(cid)] < MIN_ISLAND_SIZE) {
-                grid.setTerrain(i, TerrainType::Ocean);
-                grid.setElevation(i, -1);
-                // Clear any feature (Hills/Forest/Jungle) -- drowned
-                // land mustn't carry land-only features into the ocean.
-                grid.setFeature(i, FeatureType::None);
-            }
-        }
-    }
-
-    // 2026-05-03: lake-purge + coastal-arm erosion extracted to gen/.
+    // Islands of every size stay: they are crust above sea level, and starts check landmass size.
     aoc::map::gen::runLakePurge(grid, cylSim);
-    aoc::map::gen::runCoastalErosion(grid);
 
     // Hand the metric elevation field to the passes that need real depth.
     outFields.elevationMap         = std::move(elevationMap);

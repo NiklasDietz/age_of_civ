@@ -93,7 +93,7 @@ resolution; it also condenses the crust record into a `TileGeology`,
 → `Thresholds`
 ([src/map/gen/Thresholds.cpp:19](../../../src/map/gen/Thresholds.cpp#L19), land/water cut at
 solved sea level, shiftable by `seaLevelDelta`) → `Relief` → `ClimateBiome` and the
-biome-subtype layers → `Lakes` (endorheic basins) → island/lake purges and coastal erosion →
+biome-subtype layers → `Lakes` (endorheic basins) → lake purge (islands of every size are kept) →
 features → rivers → resources → chokepoints.
 
 Climate (`ClimateBiome`, with the rain from
