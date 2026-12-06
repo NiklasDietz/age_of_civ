@@ -1120,6 +1120,7 @@ if(AOC_BUILD_TESTS)
         test_crust_isostasy
         test_mineral_deposits
         test_orogeny
+        test_surface_processes
     )
 
     # UI tests link against src/ui/UIManager.cpp and src/ui/ScreenRegistry.cpp,

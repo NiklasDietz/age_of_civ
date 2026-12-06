@@ -40,7 +40,7 @@ struct TectonicConfig {
 
     float stepMy              = 2.0f;
     float landFraction        = 0.29f; ///< Share of the sphere above sea level.
-    float continentalFraction = 0.46f; ///< Share of the sphere seeded with continental crust.
+    float continentalFraction = 0.42f; ///< Share of the sphere seeded with continental crust.
 };
 
 /// A rigid plate: a rotation, an angular velocity and a lattice of crust in its own frame.
