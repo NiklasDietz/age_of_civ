@@ -30,6 +30,9 @@
 
 namespace {
 
+/// Mean annual temperature at the poleward edge of Earth's subtropics, near 38 degrees.
+constexpr float SUBTROPICAL_EDGE_C = 15.0f;
+
 /// Latitude at which the zonal profile crosses `targetC`, by bisection on
 /// [0, 90]. The profile is strictly decreasing in |latitude|, so the root is
 /// unique wherever it exists.
@@ -84,12 +87,11 @@ TEST_CASE("zonal temperature is symmetric and clamped outside [0, 90]") {
 }
 
 TEST_CASE("each biome isotherm lands at the latitude the calibration claims") {
-    // These four latitudes ARE the biome bands. A change here means every
+    // The last three latitudes ARE the biome bands. A change here means every
     // generated world's climate zones moved, which is a deliberate decision, not
     // a refactor -- update the numbers together with the comments in
     // ClimateBiome.cpp and say why in the commit message.
-    CHECK(latitudeOfIsotherm(aoc::map::gen::ISO_SUBTROPICAL_C) ==
-          doctest::Approx(37.9f).epsilon(0.02));
+    CHECK(latitudeOfIsotherm(SUBTROPICAL_EDGE_C) == doctest::Approx(37.9f).epsilon(0.02));
     CHECK(latitudeOfIsotherm(aoc::map::gen::ISO_TEMPERATE_C) ==
           doctest::Approx(57.8f).epsilon(0.02));
     CHECK(latitudeOfIsotherm(aoc::map::gen::ISO_TREE_LINE_C) ==
@@ -101,7 +103,7 @@ TEST_CASE("each biome isotherm lands at the latitude the calibration claims") {
 TEST_CASE("isotherms are strictly ordered coldest to warmest") {
     CHECK(aoc::map::gen::ISO_PERMANENT_ICE_C < aoc::map::gen::ISO_TREE_LINE_C);
     CHECK(aoc::map::gen::ISO_TREE_LINE_C < aoc::map::gen::ISO_TEMPERATE_C);
-    CHECK(aoc::map::gen::ISO_TEMPERATE_C < aoc::map::gen::ISO_SUBTROPICAL_C);
+    CHECK(aoc::map::gen::ISO_TEMPERATE_C < SUBTROPICAL_EDGE_C);
 }
 
 TEST_CASE("moisture profile is driest in the subtropical high, not the temperate band") {

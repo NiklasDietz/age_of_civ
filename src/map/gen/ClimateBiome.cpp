@@ -65,10 +65,8 @@ constexpr float MAT_COS_EXPONENT = 1.1f;
 // The terrain palette has no boreal-forest type, so the cold sequence is
 // permanent ice / tundra / vegetated. ISO_TREE_LINE_C (-7 C) is where the 10 C
 // warmest-month tree line runs on Earth (~70 deg at sea level);
-// ISO_PERMANENT_ICE_C (-15 C) is ~80 deg. ISO_SUBTROPICAL_C (15 C) separates
-// the subtropical-and-warmer belt -- equatorward of ~38 deg, which is where
-// Earth's hot deserts sit -- from the temperate belt, and ISO_TEMPERATE_C (2 C)
-// separates temperate from boreal at ~58 deg.
+// ISO_PERMANENT_ICE_C (-15 C) is ~80 deg. ISO_TEMPERATE_C (2 C) separates
+// temperate from boreal at ~58 deg.
 
 /// Hills threshold: local relief in metres per 100 km of ground distance.
 ///

@@ -41,7 +41,6 @@ namespace gen {
 constexpr float ISO_PERMANENT_ICE_C = -15.0f;
 constexpr float ISO_TREE_LINE_C     = -7.0f;
 constexpr float ISO_TEMPERATE_C     = 2.0f;
-constexpr float ISO_SUBTROPICAL_C   = 15.0f;
 
 /// Zonal mean annual near-surface air temperature at sea level, Celsius, for an
 /// Earth-obliquity planet. Sign of `latDeg` is ignored.
